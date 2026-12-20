@@ -413,6 +413,8 @@ def install(api):
 
     from .reel_posters import install as install_reel_posters
     install_reel_posters(api)
+    from .saved_shoot_posters import install as install_saved_shoot_posters
+    install_saved_shoot_posters(api)
     api.app.include_router(router)
     if hasattr(api, "guided_shoot"):
         attach_camera(api.guided_shoot.app)
