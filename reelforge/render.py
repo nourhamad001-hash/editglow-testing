@@ -968,6 +968,51 @@ def _anim(o, t, H):
             a = max(0.0, left / 0.3)
     return a, sc, dy, dx
 
+def _text_frame_layout(overlays, t, W, H, safe, full=False, seam=None):
+    """Keep the actual animated caption and banner rectangles apart, including split-screen overrides.
+
+    Only coordinates are stored here, never extra image copies. If two oversized text blocks
+    cannot both fit, keep speech readable and temporarily omit the banner for that frame.
+    """
+    active = []
+    for o in overlays:
+        if not (o.t0 <= t < o.t1) or (full and o.kind in ("card", "intro")):
+            continue
+        if seam is not None and o.kind in ("card", "intro"):
+            continue
+        a, sc, dy, dx = _anim(o, t, H)
+        if a > 0.0:
+            active.append([o, a, sc, o.cx + dx,
+                           (seam if seam is not None and o.kind == "caption" else o.cy) + dy, dy])
+    banners = [item for item in active if item[0].kind == "banner"]
+    if not banners:
+        return active
+    gap = max(4.0, 0.012 * H)
+    hidden = set()
+    for item in active:
+        o, a, sc, x, y, dy = item
+        if o.kind != "caption":
+            continue
+        half_h, half_w = o.img.shape[0] * sc / 2, o.img.shape[1] * sc / 2
+        bands = []
+        for b, ba, bs, bx, by, _ in banners:
+            if id(b) in hidden:
+                continue
+            bh, bw = b.img.shape[0] * bs / 2, b.img.shape[1] * bs / 2
+            if x + half_w + gap > bx - bw and x - half_w - gap < bx + bw:
+                bands.append((by - bh - gap, by + bh + gap, b))
+        if not any(y + half_h > lo and y - half_h < hi for lo, hi, _ in bands):
+            continue
+        lo, hi = safe["top"] * H, safe["bottom"] * H
+        # Prefer the original planned caption position when a split divider caused the clash.
+        wanted = o.cy + dy
+        clear_y = fit_clear(2 * half_h + 4, wanted, lo, hi, [(a, b) for a, b, _ in bands])
+        if clear_y is not None:
+            item[4] = clear_y
+        else:
+            hidden.update(id(b) for _, _, b in bands)
+    return [item for item in active if id(item[0]) not in hidden]
+
 def render(src_path, src, out_path, keeps, style, overlays, face, wav_path, beats=(), stats=None):
     """Picture: reads the recording once, keeps the frames inside `keeps`, applies the camera, the effects, the
     visuals and the writing, and pipes every frame to the encoder with the finished sound.
@@ -1070,16 +1115,10 @@ def render(src_path, src, out_path, keeps, style, overlays, face, wav_path, beat
                     b.apply(frame, t)
                     full = b.layout == "full"
                     seam = None if full else b.vh              # split: captions ride on the divider
-            for o in order:
-                if o.t0 <= t < o.t1 and not (full and o.kind in ("card", "intro")):
-                    if seam is not None and o.kind in ("card", "intro"):
-                        continue
-                    a, sc, dy, dx = _anim(o, t, H)
-                    if a <= 0.0:
-                        continue
-                    if not frame.flags.writeable:
-                        frame = np.array(frame, copy=True)
-                    blend(frame, o.img, o.cx + dx, (seam if seam is not None and o.kind == "caption" else o.cy) + dy, a, sc)
+            for o, a, sc, x, y, _ in _text_frame_layout(order, t, W, H, style["safe_area"], full, seam):
+                if not frame.flags.writeable:
+                    frame = np.array(frame, copy=True)
+                blend(frame, o.img, x, y, a, sc)
             if pb["enabled"]:
                 hgt = max(2, int(pb["height"] * H))
                 if not frame.flags.writeable:
