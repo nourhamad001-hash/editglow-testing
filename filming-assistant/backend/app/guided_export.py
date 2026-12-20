@@ -14,13 +14,20 @@ log = logging.getLogger(__name__)
 
 
 def accepted_clips(session):
-    if not session.steps_runtime or not all(step.completed for step in session.steps_runtime):
-        raise HTTPException(409, "Finish every shot before sending the video to EditGlow.")
+    indices = getattr(session, "export_step_indices", None)
+    if indices is None:
+        if not session.steps_runtime or not all(step.completed for step in session.steps_runtime):
+            raise HTTPException(409, "Finish every shot before sending the video to EditGlow.")
+        indices = list(range(len(session.steps_runtime)))
+    elif (not indices or indices != sorted(set(indices)) or any(
+            not isinstance(i, int) or i < 0 or i >= len(session.steps_runtime)
+            or not session.steps_runtime[i].completed for i in indices)):
+        raise HTTPException(409, "There are no completed recorded shots to save yet.")
 
     folder = Path(session.clips_dir)
     names = list(folder.iterdir())
     clips = []
-    for index in range(len(session.steps_runtime)):
+    for index in indices:
         attempt = session.accepted_attempts.get(str(index))
         if attempt is None:
             raise HTTPException(409, f"Shot {index + 1} has no confirmed recording for this export.")

@@ -366,6 +366,7 @@ function prepareNextShotVoice() {
   if (next) void voiceGuide.prepare([shotVoiceText(next)]);
 }
 function guideShot(prefix = "") {
+  if (state.closeSaving) return;
   const step = state.plan[state.currentStepIndex];
   if (!step) return Promise.resolve(false);
   if (voiceGuide.enabled && state.currentStepIndex === 0
@@ -877,6 +878,7 @@ function cancelCameraOpening() {
 }
 
 function enableCamera() {
+  if (state.closeSaving) return Promise.resolve();
   if (cameraOpening) return cameraOpening.promise;
   const run = {generation: ++cameraAccessGeneration, stream: null, cancelled: false};
   run.cancelledPromise = new Promise((_, reject) => {
@@ -1154,6 +1156,7 @@ function cancelPendingRecordingStart() {
  * no capture at all for this handler to mis-tag until the handshake has
  * actually completed. */
 function startRecording() {
+  if (state.closeSaving) return;
   if (state.finishingRejectedTake || isRejectedTake()) {
     setRecordingHandshakeStatus("Tap Retry shot when you’re ready.");
     return;
@@ -1237,6 +1240,7 @@ function startRecording() {
  * pendingStartRequestId has already been cleared -- these are the only
  * record of exactly which request this capture attempt corresponds to. */
 function beginCaptureNow(stepIndex, attemptId, startRequestId) {
+  if (state.closeSaving) return;
   traceStart("camera_start_enter", startRequestId);
   try {
     state.videoChunks = [];
@@ -1623,6 +1627,7 @@ el("request-review-btn").addEventListener("click", () => {
 // ---------------------------------------------------------------------
 
 async function handleAutoAction(msg) {
+  if (state.closeSaving && msg.action !== "stop_and_retry") return;
   if (msg.action === "stop_and_retry") {
     await handleRetryAction(msg);
     return;
@@ -1978,6 +1983,7 @@ el("retry-step-btn").addEventListener("click", async () => {
  * step" again is always a safe, side-effect-free retry -- it never
  * re-uploads or re-completes anything, it only re-attempts the advance. */
 async function goToNextStepOrFinish({feedbackAlreadySpoken = false} = {}) {
+  if (state.closeSaving) return false;
   if (state.advancing) return false;
   voiceGuide.cancel();
   state.advancing = true;

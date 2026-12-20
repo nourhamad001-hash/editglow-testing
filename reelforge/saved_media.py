@@ -120,19 +120,22 @@ def _public(record):
     return {**record, "status": "saved", "url": "/api/saved-shoots/" + record["id"] + "/file"}
 
 
-def _snapshot(session):
+def _snapshot(session, partial=False):
     if session.recording_active or getattr(session, "preparing_recording", None):
         raise HTTPException(409, "Wait until filming has stopped before saving this shoot.")
     snapshot = copy.copy(session)
     snapshot.accepted_attempts = dict(session.accepted_attempts)
+    if partial:
+        snapshot.export_step_indices = [i for i, step in enumerate(session.steps_runtime)
+                                        if step.completed and str(i) in snapshot.accepted_attempts]
     snapshot.steps_runtime = [SimpleNamespace(completed=step.completed) for step in session.steps_runtime]
     return snapshot
 
 
-def save_shoot(session, uid):
+def save_shoot(session, uid, partial=False):
     """A saved MP4 is immutable. New accepted takes produce another version."""
     with _lock(uid, session.id):
-        session = _snapshot(session)
+        session = _snapshot(session, partial=partial)
         clips = _modules().export.accepted_clips(session)
         revision = [(path.name, path.stat().st_size, path.stat().st_mtime_ns) for path in clips]
         signature = hashlib.sha256(json.dumps(revision).encode()).hexdigest()[:16]
@@ -164,6 +167,7 @@ def save_shoot(session, uid):
                     "language": session.guidance_language, "created": session.created_at,
                     "saved": time.time(), "duration": round(duration, 3), "shots": len(clips),
                     "size": destination.stat().st_size,
+                    "partial": len(clips) < len(session.steps_runtime),
                 }
                 _write_json(metadata, record)
             return _public(record)
@@ -375,6 +379,15 @@ def install(api):
         session = _session(sid, user, request, claim=True)
         return save_shoot(session, user["id"])
 
+    @router.post("/api/saved-shoots/sessions/{sid}/close")
+    async def close_saved_session(sid: str, request: Request, user=Depends(api.current_user)):
+        session = _session(sid, user, request, claim=True)
+        async with session.lock:
+            snapshot = _snapshot(session, partial=True)
+        if not snapshot.export_step_indices:
+            return {"status": "empty", "session_id": sid}
+        return await run_in_threadpool(save_shoot, snapshot, user["id"], True)
+
     @router.get("/api/saved-shoots/{record_id}/file")
     def saved_file(record_id: str, user=Depends(api.current_user)):
         if not RECORD_ID.fullmatch(record_id):
@@ -398,6 +411,8 @@ def install(api):
         form = await request.form()
         return await run_in_threadpool(_draft_saved_video, record_id, form, user)
 
+    from .reel_posters import install as install_reel_posters
+    install_reel_posters(api)
     api.app.include_router(router)
     if hasattr(api, "guided_shoot"):
         attach_camera(api.guided_shoot.app)
