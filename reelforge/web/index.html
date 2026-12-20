@@ -1,0 +1,2320 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EditGlow</title>
+<meta name="theme-color" content="#120b1f">
+<style>
+@font-face{font-family:"Bricolage Grotesque";src:url(/fonts/bricolage.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:"Figtree";src:url(/fonts/figtree-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Figtree";src:url(/fonts/figtree-500.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Figtree";src:url(/fonts/figtree-600.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Figtree";src:url(/fonts/figtree-700.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"EditGlow Arabic";src:url(/fonts/Cairo-Bold.ttf) format("truetype");font-weight:100 900;font-display:swap}
+#ovBan,#ovBan span,#ovCap,#ovCard,#ovCard span,input,textarea,.tips{font-family:var(--body),"EditGlow Arabic",sans-serif;unicode-bidi:plaintext}
+/* EditGlow: a night editing bay. Violet for imagination, cyan for clarity, amber for the moment worth noticing. */
+:root{
+ --night:#120b1f;--bay:#1b1330;--bay2:#241a3d;--edge:#3a2d5c;
+ --ink:#f3eeff;--mut:#a99cc4;--dim:#7d6f9a;
+ --violet:#9b6bff;--cyan:#3ee6e0;--amber:#ffc94d;--rose:#ff6b8b;
+ --glow:linear-gradient(115deg,var(--violet),var(--cyan));
+ --display:"Bricolage Grotesque",system-ui,sans-serif;--body:"Figtree",system-ui,sans-serif}
+*{box-sizing:border-box}
+html{background:var(--night)}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.55 var(--body);background:var(--night)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background:radial-gradient(900px 520px at 85% -10%,rgba(155,107,255,.20),transparent 60%),radial-gradient(700px 480px at -10% 110%,rgba(62,230,224,.10),transparent 60%)}
+[hidden]{display:none!important}
+a{color:var(--cyan)}
+h1,h2,h3{font-family:var(--display);letter-spacing:-.01em;margin:0}
+h2{font-size:28px;font-weight:700;line-height:1.1}
+h3{font-size:17px;font-weight:650;margin:22px 0 10px}
+p{margin:0 0 10px}
+.mut{color:var(--mut)}.dim{color:var(--dim)}.err{color:var(--rose)}.warn,.skipped{color:var(--amber)}.pass{color:var(--cyan)}.fail{color:var(--rose)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+
+/* ---------- controls ---------- */
+label.f{display:block;font-weight:600;margin:18px 0 8px;font-size:15px}
+label.f small,small{color:var(--dim);font-weight:400}
+input[type=text],input[type=email],input[type=password],input[type=url],input[type=number],select,textarea{
+ width:100%;padding:12px 14px;border:1px solid var(--edge);border-radius:12px;background:rgba(18,11,31,.7);color:var(--ink);font:inherit;transition:border-color .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--violet);outline:none;box-shadow:0 0 0 3px rgba(155,107,255,.25)}
+textarea{resize:vertical}
+::placeholder{color:var(--dim)}
+input[type=file]{font:inherit;color:var(--mut)}
+input[type=file]::file-selector-button{font:600 14px var(--body);color:var(--ink);background:var(--bay2);border:1px solid var(--edge);border-radius:999px;padding:8px 14px;margin-right:10px;cursor:pointer}
+button,a.btn{font:700 15px var(--body);border:0;border-radius:999px;padding:12px 22px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+ color:#120b1f;background:var(--glow);box-shadow:0 6px 24px -8px rgba(155,107,255,.8);transition:transform .12s,box-shadow .12s}
+button:hover:not(:disabled),a.btn:hover{transform:translateY(-1px);box-shadow:0 10px 30px -8px rgba(62,230,224,.7)}
+button:disabled{opacity:.45;cursor:default;transform:none}
+button.ghost,a.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--edge);box-shadow:none}
+button.ghost:hover,a.btn.ghost:hover{border-color:var(--violet);box-shadow:none}
+button.link{background:none;box-shadow:none;color:var(--cyan);padding:0;font-weight:600;border-radius:0}
+button.link:hover{transform:none;text-decoration:underline;box-shadow:none}
+.big{width:100%;padding:17px 22px;font-size:17px;margin-top:22px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 150px}
+
+/* chips: radio groups that read like the choices they are */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{cursor:pointer}
+.chips input{position:absolute;opacity:0;pointer-events:none}
+.chips span{display:inline-block;padding:9px 16px;border-radius:999px;border:1px solid var(--edge);color:var(--mut);font-weight:600;font-size:14px;transition:all .15s}
+.chips label:hover span{border-color:var(--violet);color:var(--ink)}
+.chips input:checked+span{color:#120b1f;background:var(--ink);border-color:var(--ink)}
+.chips input:focus-visible+span{outline:2px solid var(--cyan);outline-offset:2px}
+.chips small{display:block;font-weight:500;font-size:12px;opacity:.75}
+
+/* the four looks, shown as the caption each one produces */
+.looks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.looks label{cursor:pointer;position:relative}
+.looks input{position:absolute;opacity:0;pointer-events:none}
+.look{display:flex;flex-direction:column;justify-content:flex-end;height:96px;border-radius:14px;padding:10px;border:1px solid var(--edge);
+ background:linear-gradient(180deg,#2b2146,#120b1f);transition:all .15s;overflow:hidden}
+.look b{display:block;line-height:1.05;text-align:center}
+.look i{font-style:normal;font-size:12px;color:var(--mut);text-align:center;margin-top:8px}
+.looks input:checked+.look{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan),0 8px 26px -10px rgba(62,230,224,.7)}
+.looks input:focus-visible+.look{outline:2px solid var(--cyan);outline-offset:2px}
+.l-clean b{font:700 15px var(--body);color:#fff}
+.l-bold b{font:800 17px var(--display);color:var(--amber);text-transform:uppercase;letter-spacing:.01em}
+.l-editorial b{font:italic 600 16px Georgia,serif;color:#fff}
+.l-rawcut b{font:500 14px var(--body);color:#fff;background:rgba(0,0,0,.6);border-radius:4px;padding:2px 4px;align-self:center}
+
+/* ---------- top bar ---------- */
+.top{position:sticky;top:0;z-index:5;backdrop-filter:blur(14px);background:rgba(18,11,31,.72);border-bottom:1px solid rgba(58,45,92,.6)}
+.top>div{max-width:1120px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:18px}
+.logo{display:flex;align-items:center;gap:10px;font:800 21px var(--display);letter-spacing:-.02em;color:var(--ink);text-decoration:none}
+.mark{width:26px;height:34px;border-radius:7px;background:var(--glow);position:relative;box-shadow:0 0 18px rgba(155,107,255,.6)}
+.mark::after{content:"";position:absolute;left:7px;top:11px;border-left:11px solid #120b1f;border-top:6px solid transparent;border-bottom:6px solid transparent}
+nav{display:flex;gap:4px;margin-left:8px;flex-wrap:wrap;min-width:0}
+nav button{white-space:nowrap;flex:none;background:none;box-shadow:none;color:var(--mut);padding:8px 14px;font-weight:600;font-size:15px;border-radius:999px}
+nav button:hover:not(:disabled){color:var(--ink);transform:none;box-shadow:none}
+nav button[aria-current=page]{color:var(--ink);background:var(--bay2)}
+#who{margin-left:auto;display:flex;gap:10px;align-items:center}
+.credits{display:inline-flex;align-items:baseline;gap:6px;padding:6px 14px;border-radius:999px;border:1px solid rgba(255,201,77,.45);color:var(--amber);font-weight:700;white-space:nowrap}
+.credits b{font:800 18px var(--display)}
+#out{padding:8px 14px;font-size:14px}
+
+main{max-width:1120px;margin:0 auto;padding:28px 20px 80px}
+.note{background:var(--bay);border:1px solid var(--edge);border-left:3px solid var(--cyan);border-radius:12px;padding:12px 16px;margin-bottom:18px}
+.note.err{border-left-color:var(--rose);color:var(--ink)}
+.panel-head{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.panel-head p{margin:6px 0 0;max-width:60ch}
+.surface{background:rgba(27,19,48,.82);border:1px solid var(--edge);border-radius:22px;padding:24px}
+
+/* ---------- sign-in screen ---------- */
+#auth{display:grid;grid-template-columns:1.1fr .9fr;grid-template-areas:"pitch form" "stage form";column-gap:56px;row-gap:0;align-content:center;align-items:center;min-height:calc(100vh - 140px)}
+.pitch{grid-area:pitch;align-self:end}#auth>.surface{grid-area:form}.pitch-stage{grid-area:stage;align-self:start}
+.pitch h1{font:800 clamp(40px,6vw,72px)/.98 var(--display);letter-spacing:-.035em;margin:0 0 18px;max-width:11ch}
+.pitch p{font-size:18px;color:var(--mut);max-width:44ch}
+.pitch-stage{display:flex;gap:28px;align-items:center;margin-top:30px}
+.pitch-list{list-style:none;padding:0;margin:0;display:grid;gap:12px;color:var(--mut)}
+.pitch-list li{display:flex;gap:10px;align-items:center}
+.pitch-list li::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan);flex:none}
+#auth .surface{padding:30px}
+#auth h2{font-size:30px;margin-bottom:6px}
+.or{text-align:center;color:var(--dim);margin:16px 0 0;font-size:14px}
+#social{display:grid;gap:10px;margin-top:18px}
+
+/* the phone: the one bold thing. A 9:16 frame whose captions light up word by word, like the reels it makes. */
+.phone{position:relative;flex:none;width:200px;aspect-ratio:9/16;border-radius:30px;padding:3px;background:var(--glow);box-shadow:0 30px 80px -20px rgba(155,107,255,.65),0 0 0 1px rgba(255,255,255,.05)}
+.phone-in{position:relative;height:100%;border-radius:27px;overflow:hidden;background:radial-gradient(120% 70% at 50% 25%,#3b2c62 0%,#1a1230 55%,#0e0818 100%)}
+.phone-in .face{position:absolute;left:50%;top:22%;width:46%;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle at 40% 35%,#6c5a96,#2b2047)}
+.phone-in .body{position:absolute;left:50%;top:52%;width:84%;height:60%;transform:translateX(-50%);border-radius:50% 50% 0 0;background:linear-gradient(#3d2f63,#22183b)}
+.cap{position:absolute;left:8%;right:8%;bottom:20%;text-align:center;font:800 19px/1.15 var(--display);color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+.cap span{display:inline-block;padding:0 3px;border-radius:5px}
+@media (prefers-reduced-motion:no-preference){
+ .cap span{animation:karaoke 4s infinite}
+ .cap span:nth-child(2){animation-delay:.5s}.cap span:nth-child(3){animation-delay:1s}.cap span:nth-child(4){animation-delay:1.5s}.cap span:nth-child(5){animation-delay:2s}
+ @keyframes karaoke{0%,4%{color:#fff;background:transparent}6%,16%{color:#120b1f;background:var(--amber)}18%,100%{color:#fff;background:transparent}}
+}
+
+/* ---------- create ---------- */
+.studio-grid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:28px;align-items:start}.studio-grid>*{min-width:0}
+.stage{position:sticky;top:88px}
+.frame{position:relative;width:100%;aspect-ratio:9/16;border-radius:30px;padding:3px;background:linear-gradient(160deg,var(--edge),var(--bay2));transition:background .3s}
+.frame.live{background:var(--glow);box-shadow:0 30px 80px -24px rgba(155,107,255,.7)}
+.frame-in{position:relative;height:100%;border-radius:27px;overflow:hidden;background:#0e0818;display:flex;align-items:center;justify-content:center}
+.frame video{width:100%;height:100%;object-fit:contain;background:#000;display:block}
+.drop{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:28px;cursor:pointer;
+ border-radius:27px;background:repeating-linear-gradient(135deg,rgba(155,107,255,.05) 0 14px,transparent 14px 28px)}
+.drop .plus{width:64px;height:64px;border-radius:50%;background:var(--glow);display:flex;align-items:center;justify-content:center;font:300 38px/1 var(--display);color:#120b1f;box-shadow:0 0 30px rgba(155,107,255,.6)}
+.drop strong{font:700 20px var(--display)}
+.drop.over{background:rgba(62,230,224,.08);outline:2px dashed var(--cyan);outline-offset:-10px}
+.frame-meta{display:flex;justify-content:space-between;gap:10px;margin-top:12px;font-size:14px;color:var(--mut)}
+.frame-meta button{font-size:14px}
+.working{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:26px;background:linear-gradient(transparent 40%,rgba(14,8,24,.92));pointer-events:none}
+.working b{font:700 18px var(--display)}
+.bar{width:100%;height:4px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;width:40%;border-radius:4px;background:var(--glow)}
+@media (prefers-reduced-motion:no-preference){.bar i{animation:slide 1.4s ease-in-out infinite}@keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}}
+#status{font-weight:600}
+
+.script{font:15px/1.6 var(--body);background:linear-gradient(rgba(18,11,31,.85),rgba(18,11,31,.85)),repeating-linear-gradient(transparent 0 23px,rgba(155,107,255,.12) 23px 24px)}
+#quote{margin-top:22px;border-radius:16px;border:1px solid rgba(255,201,77,.35);background:rgba(255,201,77,.06);padding:14px 16px}
+#quote table{width:100%;border-collapse:collapse;font-size:14px}
+#quote td{padding:3px 0;color:var(--mut)}#quote td.n{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+#quote tr.t td{border-top:1px solid rgba(255,201,77,.35);padding-top:8px;color:var(--amber);font-weight:700}
+#quote b{font-family:var(--display)}
+details.more{margin-top:18px;border-top:1px solid var(--edge);padding-top:12px}
+.refbox{margin-top:16px;padding:16px;border-radius:16px;border:1px dashed var(--edge);background:rgba(155,107,255,.05)}
+details.more summary{cursor:pointer;color:var(--mut);font-weight:600}
+details.more summary:hover{color:var(--ink)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media (max-width:560px){.row2{grid-template-columns:1fr}}
+
+#res{margin-top:24px}
+#detail ul,#detail ol{padding-left:20px;margin:6px 0 14px;color:var(--mut)}
+#detail .sum{font:700 22px var(--display);margin:0 0 4px}
+#detail .acts{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 4px}
+#rev{margin-top:22px;padding-top:20px;border-top:1px solid var(--edge)}
+#rev h3{margin-top:0;font-size:22px}
+
+/* ---------- studio ---------- */
+.studio-top{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end}
+#sp{font-size:18px;padding:16px 18px;border-radius:16px;min-height:96px}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.tile{position:relative;aspect-ratio:9/16;border-radius:18px;overflow:hidden;background:var(--bay2);border:1px solid var(--edge)}
+.tile img,.tile video{width:100%;height:100%;object-fit:cover;display:block}
+.tile .no{position:absolute;top:8px;left:8px;background:rgba(18,11,31,.8);color:var(--amber);font:700 13px var(--body);padding:3px 9px;border-radius:999px}
+.tile .cap2{position:absolute;inset:auto 0 0 0;padding:28px 10px 10px;background:linear-gradient(transparent,rgba(14,8,24,.95));font-size:13px;color:var(--ink)}
+.tile .cap2 a{font-weight:600}
+.tile.wait{display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;color:var(--mut)}
+.tile.bad{display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;color:var(--rose);font-size:14px}
+.empty{border:1px dashed var(--edge);border-radius:18px;padding:30px;text-align:center;color:var(--mut)}
+
+/* ---------- home, filming assistant ---------- */
+.home-cards{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:900px;margin:40px auto}
+@media (max-width:640px){.home-cards{grid-template-columns:1fr}}
+.home-card{background:rgba(27,19,48,.82);border:1px solid var(--edge);border-radius:22px;padding:28px;text-align:left;cursor:pointer;color:inherit;display:flex;flex-direction:column;gap:10px}
+.home-card:hover{border-color:var(--bay2)}
+.home-card h2{margin:0}
+.home-card .btn{align-self:flex-start;background:var(--bay2);color:var(--ink);border-radius:999px;padding:8px 18px;font-weight:600}
+.bank-loc{border:1px solid var(--edge);border-radius:18px;padding:16px;margin-bottom:16px}
+.bank-stages{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:10px}
+@media (max-width:760px){.bank-stages{grid-template-columns:1fr}}
+.bank-stage h4{margin:0 0 8px}
+.bank-shot{border:1px solid var(--edge);border-radius:12px;padding:10px;margin-bottom:8px;font-size:14px}
+
+/* ---------- reels, credits, admin ---------- */
+.reel-card .tile{aspect-ratio:9/16}
+.reel-card p{margin:8px 2px 0;font-size:14px;color:var(--mut);display:flex;justify-content:space-between;gap:8px}
+.offers{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.offers button{flex-direction:column;align-items:flex-start;text-align:left;border-radius:18px;padding:18px 20px;background:var(--bay2);color:var(--ink);border:1px solid var(--edge);box-shadow:none}
+.offers button:hover{border-color:var(--violet)}
+.offers button b{font:800 20px var(--display)}
+table.list{width:100%;border-collapse:collapse;font-size:14px}
+table.list td,table.list th{text-align:left;padding:9px 6px;border-bottom:1px solid var(--edge)}
+table.list th{color:var(--dim);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+table.list button.ghost{padding:6px 12px;font-size:13px;white-space:nowrap}
+
+
+/* ---------- hook choices ---------- */
+.hooks{margin:18px 0 6px;padding:16px;border-radius:18px;border:1px solid rgba(255,201,77,.35);background:rgba(255,201,77,.05)}
+.hooks h3{margin:0 0 4px}
+.hku{margin:0 0 10px;padding-left:20px;font-size:15px}.hku li{margin:3px 0}.hku q{color:var(--ink)}
+.hk{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid rgba(58,45,92,.7)}
+.hk:first-of-type{border-top:0}
+.hk q{font-size:16px;color:var(--ink)}
+.hk small{display:block;color:var(--dim);margin-top:4px}
+.hk .used{color:var(--amber);font-weight:700;font-size:14px}
+.hk button{padding:9px 16px;font-size:14px}
+
+/* ---------- hand editor ---------- */
+.ed-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.ed-top h2{font-size:26px}
+.ed-acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.ed-grid{display:grid;grid-template-columns:320px 1fr;gap:26px;align-items:start}
+.ed-stage{position:sticky;top:88px}
+.ed-frame{position:relative;width:100%;aspect-ratio:9/16;border-radius:28px;padding:3px;background:var(--glow);box-shadow:0 26px 70px -24px rgba(155,107,255,.7)}
+.ed-in{position:relative;height:100%;border-radius:25px;overflow:hidden;background:#000}
+.ed-in>video{width:100%;height:100%;object-fit:cover;display:block}
+.ov{position:absolute;inset:0;pointer-events:none}
+.ov-vis{position:absolute;left:0;right:0;top:0;overflow:hidden;background:#000}
+.ov-vis img,.ov-vis video{width:100%;height:100%;object-fit:cover;display:block}
+.ov-vis.split{height:44%;border-bottom:3px solid #fff}
+.ov-vis.full{height:100%}
+.ov-vis .ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;color:var(--mut);font-size:13px;background:repeating-linear-gradient(135deg,#2a1f45 0 12px,#211836 12px 24px)}
+.ov-card{position:absolute;left:7%;right:7%;top:17%;text-align:center}
+.ov-card span{display:inline-block;padding:8px 14px;border-radius:12px;background:rgba(17,17,17,.55);color:#fff;font:800 22px/1.15 var(--display)}
+.ov-ban{position:absolute;left:6%;right:6%;top:10%;text-align:center;transform:translateY(-50%)}
+.ov-ban span{display:inline-block;padding:6px 12px;border-radius:8px;background:rgba(14,124,102,.55);color:#fff;font:800 15px/1.2 var(--body)}
+.ov-cap{position:absolute;left:6%;right:6%;transform:translateY(-50%);text-align:center;font-weight:800;font-family:var(--body);line-height:1.15;text-shadow:0 2px 6px rgba(0,0,0,.7)}
+.ov-cap b{padding:0 .12em;border-radius:.2em}
+.ov-bar{position:absolute;left:0;bottom:0;height:5px}
+.ed-play{display:flex;align-items:center;gap:12px;margin-top:12px;color:var(--mut);font-size:14px;font-variant-numeric:tabular-nums}
+.ed-play button{width:44px;height:44px;padding:0;font-size:16px}
+.ed-note{font-size:13px;color:var(--dim);margin-top:8px}
+
+.tl{position:relative;height:64px;margin:18px 0 6px;border-radius:14px;background:var(--bay);border:1px solid var(--edge);cursor:pointer;user-select:none;touch-action:none}
+.tl .blk{position:absolute;top:10px;height:44px;border-radius:10px;background:linear-gradient(115deg,rgba(155,107,255,.9),rgba(62,230,224,.9));color:#120b1f;font:700 12px/44px var(--body);padding:0 10px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:grab;box-shadow:0 4px 14px -6px rgba(0,0,0,.6)}
+.tl .blk.card{background:linear-gradient(115deg,#ffe08a,var(--amber))}
+.tl .blk.sel{outline:2px solid #fff;outline-offset:2px}
+.tl .blk .rz{position:absolute;right:0;top:0;bottom:0;width:12px;cursor:ew-resize;background:rgba(18,11,31,.25)}
+.tl .ph{position:absolute;top:-4px;bottom:-4px;width:2px;background:#fff;box-shadow:0 0 8px #fff;pointer-events:none}
+.tl-scale{display:flex;justify-content:space-between;color:var(--dim);font-size:12px}
+
+.ed-tabs{display:flex;gap:6px;margin-bottom:16px}
+.ed-tabs button{background:none;box-shadow:none;color:var(--mut);border:1px solid var(--edge);padding:9px 16px;font-size:14px}
+.ed-tabs button[aria-selected=true]{background:var(--ink);color:#120b1f;border-color:var(--ink)}
+.words{line-height:2.1;font-size:17px;max-height:56vh;overflow:auto;padding:4px 2px;user-select:none}
+.wd{padding:3px 2px;border-radius:5px;cursor:pointer}
+.wd:hover{background:rgba(155,107,255,.18)}
+.wd.on{box-shadow:inset 0 -3px 0 var(--cyan)}
+.wd.sel{background:rgba(62,230,224,.28)}
+.wd.cut{color:var(--rose);text-decoration:line-through;opacity:.75}
+.wd.ai{color:var(--dim);text-decoration:line-through}
+.wd.fixed{color:var(--amber)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-bottom:12px}
+.legend i{font-style:normal}
+.selbar{position:sticky;top:0;z-index:2;display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--bay2);border:1px solid var(--edge);border-radius:14px;padding:10px 12px;margin-bottom:12px}
+.selbar button{padding:8px 14px;font-size:14px}
+.selbar input{width:auto;flex:1 1 140px;padding:8px 12px}
+.vlist{display:grid;gap:10px}
+.vitem{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center;padding:10px;border-radius:16px;border:1px solid var(--edge);background:var(--bay2)}
+.vitem.sel{border-color:var(--cyan)}
+.vthumb{width:64px;aspect-ratio:9/16;border-radius:10px;overflow:hidden;background:#2a1f45;display:flex;align-items:center;justify-content:center;font:800 11px var(--display);color:var(--amber);text-align:center;padding:4px}
+.vthumb img,.vthumb video{width:100%;height:100%;object-fit:cover}
+.vmeta{display:flex;flex-direction:column;gap:6px;min-width:0}
+.vmeta p{margin:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mut)}
+.vctl button{padding:6px 12px;font-size:13px}
+.vctl input[type=number]{width:72px;padding:6px 8px}
+.addbox{margin-top:16px;padding:16px;border-radius:16px;border:1px dashed var(--edge)}
+.libpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:8px;margin-top:10px}
+.libpick button{padding:0;border-radius:10px;overflow:hidden;aspect-ratio:9/16;background:var(--bay2);box-shadow:none;border:1px solid var(--edge)}
+.libpick img,.libpick video{width:100%;height:100%;object-fit:cover}
+.srow{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(58,45,92,.6)}
+.srow>span{color:var(--mut);font-size:14px}
+.sw{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sw button{width:30px;height:30px;padding:0;border-radius:50%;box-shadow:none;border:2px solid rgba(255,255,255,.25)}
+.sw button.on{border-color:#fff;box-shadow:0 0 0 2px var(--cyan)}
+.sw input[type=color]{width:34px;height:34px;padding:0;border:0;background:none}
+input[type=range]{width:100%;accent-color:var(--violet)}
+button.danger{background:linear-gradient(90deg,#ff6b8b,#ff9a6b);color:#1a0b14}
+button.ghost.danger{background:transparent;color:var(--rose);border:1px solid rgba(255,107,139,.5)}
+button.ghost.danger:hover{border-color:var(--rose)}
+.delbox{margin-top:16px;padding:16px;border-radius:16px;border:1px solid rgba(255,107,139,.45);background:rgba(255,107,139,.06)}
+.consent{font-size:13px;color:var(--mut);margin:16px 0 0}
+.foot{max-width:1120px;margin:-50px auto 0;padding:0 20px 34px;display:flex;gap:18px;flex-wrap:wrap;font-size:13px}
+.foot a{color:var(--mut);text-decoration:none}.foot a:hover{color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--bay2);border:1px solid var(--edge);border-radius:999px;padding:12px 20px;z-index:20;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+@media (max-width:900px){.ed-grid{grid-template-columns:1fr}.ed-stage{position:static;max-width:280px;margin:0 auto;width:100%}.srow{grid-template-columns:1fr}}
+
+/* ---------- AI helpers, caption, brand ---------- */
+.aibox{margin:18px 0 6px;padding:16px;border-radius:18px;border:1px solid rgba(62,230,224,.35);background:rgba(62,230,224,.05)}
+.aibox h3{margin:0 0 4px}
+.idea{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid rgba(58,45,92,.7)}
+.idea:first-of-type{border-top:0}
+.idea b{display:block}.idea small{display:block;color:var(--mut);margin-top:3px}
+.idea button{padding:9px 16px;font-size:14px}
+.askrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.askrow input{flex:1 1 220px}.askrow button{flex:0 0 auto}
+#capT{margin-top:10px;font-size:15px;line-height:1.5;min-height:200px}
+.tips{margin:10px 0 0;padding-left:18px;color:var(--mut);font-size:14px}
+.drrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.drrow button{padding:8px 16px;font-size:14px}
+.brand-grid{display:grid;grid-template-columns:1fr 300px;gap:24px;align-items:start}
+.brand-side{position:sticky;top:88px}
+.card-prev{width:100%;aspect-ratio:9/16;border-radius:24px;overflow:hidden;background:var(--bay2);border:1px solid var(--edge);display:flex;align-items:center;justify-content:center;color:var(--mut);text-align:center;padding:0}
+.card-prev img{width:100%;height:100%;object-fit:cover;display:block}
+.logo-row{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.logo-box{width:120px;height:120px;border-radius:16px;border:1px solid var(--edge);display:flex;align-items:center;justify-content:center;overflow:hidden;
+ background:repeating-conic-gradient(#2a1f45 0 25%,#211836 0 50%) 0 0/20px 20px}
+.logo-box img{max-width:100%;max-height:100%;object-fit:contain}
+.colr{display:flex;gap:8px;align-items:center}.colr input[type=color]{width:48px;height:46px;padding:0;border:0;background:none;flex:none}
+.brand-grid>*{min-width:0}input[type=file]{max-width:100%}
+@media (max-width:900px){.brand-grid{grid-template-columns:minmax(0,1fr)}.brand-side{position:static;max-width:280px}}
+
+/* ---------- small screens ---------- */
+@media (max-width:900px){
+ #auth{grid-template-columns:1fr;grid-template-areas:"pitch" "form" "stage";row-gap:30px;min-height:0}
+ .studio-grid{grid-template-columns:minmax(0,1fr)}
+ .stage{position:static;max-width:300px;margin:0 auto;width:100%}
+ .looks{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:640px){
+ .top>div{flex-wrap:wrap;gap:10px;padding:10px 16px}
+ nav{order:3;width:100%;margin:0}
+ main{padding:20px 16px 60px}
+ .surface{padding:18px;border-radius:18px}
+ .pitch-stage{flex-direction:column;align-items:flex-start}
+ .phone{width:170px}
+ .studio-top{grid-template-columns:1fr}
+ h2{font-size:24px}
+}
+</style><!-- EditGlow filming layout v1 -->
+<style>
+/* EditGlow compact filming bank v1 */
+#bankLocs .bank-place{margin-top:14px;padding:0;overflow:hidden;border:1px solid var(--edge,#ddd);border-radius:16px}
+#bankLocs .bank-place-summary{display:flex;align-items:center;gap:14px;min-height:58px;padding:16px 18px;cursor:pointer;list-style:none}
+#bankLocs summary::-webkit-details-marker{display:none}
+#bankLocs .bank-place-name{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:700;font-size:18px}
+#bankLocs .bank-place-summary>.mut{font-size:13px;white-space:nowrap}
+#bankLocs summary::after{content:'+';font-size:22px;line-height:1;flex-shrink:0;margin-left:auto}
+#bankLocs details[open]>summary::after{content:'−'}
+#bankLocs summary:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
+#bankLocs .bank-place-body{padding:0 18px 18px}
+#bankLocs .bank-place-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding:0 0 14px}
+#bankLocs .bank-stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#bankLocs .bank-stage{min-width:0}
+#bankLocs .bank-stage h4{margin:0 0 10px}
+#bankLocs .bank-shot-detail{padding:0;border:1px solid var(--edge,#ddd);border-radius:12px;overflow:hidden;margin:0 0 10px}
+#bankLocs .bank-shot-detail>summary{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-height:48px;padding:12px;cursor:pointer;list-style:none}
+#bankLocs .bank-shot-detail>summary>span{font-size:12px;max-width:100%;overflow-wrap:anywhere}
+#bankLocs .bank-shot-body{padding:0 12px 14px;overflow-wrap:anywhere}
+#bankLocs .bank-shot-body p{margin:8px 0}
+#bankLocs .bank-shot-meta{font-size:13px;line-height:1.6}
+#bankLocs .bank-shot-body video{display:block;width:100%;max-width:100%;max-height:300px;border-radius:8px;margin-top:12px}
+#bankLocs .bank-shot-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#bankLocs .bank-shot-actions button,#bankLocs .bank-place-actions button{min-height:44px;max-width:100%}
+@media(max-width:780px){#bankLocs .bank-stages{grid-template-columns:minmax(0,1fr)}#bankLocs .bank-place-summary{padding:14px 12px;gap:10px}#bankLocs .bank-place-body{padding:0 12px 14px}}
+</style>
+</head><body>
+
+<header class="top"><div>
+ <a class="logo" href="/" aria-label="EditGlow home"><span class="mark" aria-hidden="true"></span>EditGlow</a>
+ <nav id="nav" hidden aria-label="Sections">
+  <button data-tab="home" aria-current="page">Home</button>
+  <button data-tab="filming">Filming Assistant</button>
+  <button data-tab="create">Create</button>
+  <button data-tab="studio">Studio</button>
+  <button data-tab="carousels">Carousels</button>
+  <button data-tab="splitscreen">Split Screen</button>
+  <button data-tab="brand">My brand</button>
+  <button data-tab="reels">My reels</button>
+  <button data-tab="credits">Credits</button>
+  <button data-tab="admin" id="admTab" hidden>Admin</button>
+ </nav>
+ <div id="who" hidden><span class="credits" title="Your credits"><b id="cr">0</b> credits</span><button type="button" class="ghost" id="egGetApp" aria-haspopup="dialog" aria-controls="egAppDialog">Get the app</button><button class="ghost" id="out">Log out</button></div>
+</div></header>
+
+<main>
+<div id="flash" class="note" hidden></div>
+
+<!-- ======== sign in ======== -->
+<section id="auth" hidden>
+ <div class="pitch">
+  <h1>Your raw take in. A finished reel out.</h1>
+  <p>EditGlow cuts the pauses and retakes, writes the captions, adds b-roll and gives your video a look. English, Arabic and French.</p>
+  </div>
+  <div class="pitch-stage">
+   <div class="phone" aria-hidden="true"><div class="phone-in"><div class="face"></div><div class="body"></div>
+    <div class="cap"><span>Stop</span> <span>copying</span> <span>data</span> <span>by</span> <span>hand</span></div></div></div>
+   <ul class="pitch-list"><li>Silences and false starts removed</li><li>Captions timed to every word</li><li>AI pictures and clips where you say so</li><li>Change anything by typing it</li></ul>
+  </div>
+ <div class="surface">
+  <h2 id="authT">Log in</h2>
+  <div id="social"></div><div class="or" id="orL" hidden>or with email</div>
+  <div id="pwBox"><label class="f" id="emL" for="em">Email</label><input id="em" type="email" autocomplete="email">
+   <div id="pwW"><label class="f" for="pw">Password <small id="pwh"></small></label><input id="pw" type="password" autocomplete="current-password"></div>
+   <div id="invW" hidden><label class="f" for="inv">Invite code</label><input id="inv" type="text"></div>
+   <p id="authE" class="err" style="margin-top:12px"></p>
+   <div class="row" style="margin-top:6px"><button id="go1">Log in</button><button class="ghost" id="sw">Create an account</button></div>
+   <p style="margin:16px 0 0"><button class="link" id="fg">Forgot your password?</button></p></div>
+  <p class="consent" id="consent">By creating an account, or continuing with Google or Microsoft, you accept the <a href="/terms">terms of use</a> and the <a href="/privacy">privacy policy</a>.</p>
+ </div>
+</section>
+
+<!-- ======== app ======== -->
+<div id="app" hidden>
+<div id="unv" class="note" hidden>Confirm your email to start editing. We sent a link to <b id="unvE"></b>. <button class="link" id="rs">Send it again</button> <span id="rsM" class="mut"></span></div>
+
+<!-- home -->
+<section data-panel="home">
+ <div class="home-cards">
+  <button type="button" class="home-card" data-home-tab="filming">
+   <h2>Filming Assistant</h2>
+   <p class="mut">Plan your shots and build your footage library.</p>
+   <span class="btn">Open Filming Assistant</span>
+  </button>
+  <button type="button" class="home-card" data-home-tab="create">
+   <h2>Editor / Creative Studio</h2>
+   <p class="mut">Edit videos, create visuals, and build finished posts.</p>
+   <span class="btn">Open Editor</span>
+  </button>
+ </div>
+</section>
+
+<!-- filming assistant -->
+<section data-panel="filming" hidden>
+<div class="surface" id="savedShoots" style="margin-bottom:20px">
+<div class="row"><h2 style="flex:1">Saved shoots</h2><button type="button" class="ghost" id="refreshSavedShoots">Refresh</button></div>
+<p id="savedShootsMessage" class="mut" role="status"></p><div id="savedShootsList" class="saved-media-grid"></div>
+</div>
+ <div class="surface" id="guidedShoot" hidden style="margin-bottom:20px">
+  <h2>Guided Shot</h2>
+  <p class="mut">Record your video shot by shot and edit the finished sequence here.</p>
+  <div class="row" style="margin-top:14px;flex-wrap:wrap">
+   <button type="button" id="guidedLaunch">Start a guided shoot</button>
+  </div>
+  <p class="mut" id="guidedStatus" role="status"></p>
+ </div>
+ <div class="surface" style="margin-bottom:20px">
+  <h2>B-roll Bank</h2>
+  <p class="mut" style="margin-top:6px">Choose a place, then open a shot for its instructions and upload. Each place has nine shots: Problem, Pursuit and Payoff in wide, medium and close-up.</p>
+  <div class="row" style="margin:14px 0">
+   <input id="bankNewName" type="text" placeholder="Place name (e.g. Desk, Balcony)" style="flex:1">
+   <button type="button" id="bankAdd">Add place</button>
+  </div>
+  <div id="bankErr" class="err"></div>
+  <div id="bankLocs"></div>
+ </div>
+
+ 
+
+ 
+
+ <div class="surface" style="margin-bottom:20px">
+  <h2>Carousel Bank</h2>
+  <p class="mut" style="margin-top:6px">Named photo collections for carousel posts. Build the slides themselves in the Editor's Visuals tab.</p>
+  <div class="row" style="margin:14px 0">
+   <input id="carNewName" type="text" placeholder="Collection name (e.g. Before/After)" style="flex:1">
+   <button type="button" id="carAdd">Add collection</button>
+  </div>
+  <div id="carErr" class="err"></div>
+  <div id="carColls"></div>
+ </div>
+
+ 
+</section>
+
+<!-- create -->
+<section data-panel="create" hidden>
+ <div class="studio-grid">
+  <div class="stage">
+   <div class="frame" id="frame"><div class="frame-in" id="frameIn">
+    <label class="drop" id="drop" for="vf"><span class="plus" aria-hidden="true">+</span><strong>Drop your take here</strong><span class="mut">or click to choose a video (mp4 or mov)</span></label>
+    <video id="pv" playsinline muted loop hidden></video>
+    <div class="working" id="working" hidden><b id="wkT">Editing</b><span class="mut" id="wkS"></span><div class="bar"><i></i></div></div>
+   </div></div>
+   <div style="margin:14px 0"><button type="button" class="ghost" id="chooseSavedShoot">Choose a saved guided shoot</button></div>
+   <div class="frame-meta"><span id="fname">No video yet</span><button class="link" id="swap" hidden type="button">Choose another</button></div>
+  </div>
+
+  <div>
+   <form class="surface" id="f">
+    <h2>New reel</h2>
+    <p class="mut" style="margin-top:6px">Pick a look, tell it what you want, and press Edit.</p>
+    <input class="sr" type="file" name="video" id="vf" accept="video/*">
+
+    <label class="f">Spoken language</label>
+    <div class="chips" role="radiogroup" aria-label="Spoken language">
+     <label id="lAuto"><input type="radio" name="language" value="auto"><span>Detect it for me <small>English, Arabic or French</small></span></label>
+     <label><input type="radio" name="language" value="en" checked><span>English</span></label>
+     <label class="ml"><input type="radio" name="language" value="ar"><span>Arabic <small>slower</small></span></label>
+     <label class="ml"><input type="radio" name="language" value="fr"><span>French <small>slower, untested</small></span></label>
+    </div>
+
+    <label class="f">Look</label>
+    <div class="looks" role="radiogroup" aria-label="Look">
+     <label><input type="radio" name="preset" value="clean" checked><span class="look l-clean"><b>Simple and clear</b><i>Clean</i></span></label>
+     <label><input type="radio" name="preset" value="bold"><span class="look l-bold"><b>Loud and big</b><i>Bold</i></span></label>
+     <label><input type="radio" name="preset" value="editorial"><span class="look l-editorial"><b>Calm and classy</b><i>Editorial</i></span></label>
+     <label><input type="radio" name="preset" value="rawcut"><span class="look l-rawcut"><b>just talking</b><i>Raw cut</i></span></label>
+    </div>
+
+    <div class="refbox">
+     <label class="f" for="ru" style="margin-top:0">Copy the style of a reel I like <small>optional, 3 credits</small></label>
+     <p class="mut" style="font-size:14px;margin:-2px 0 10px">We copy its captions (place, size, colours, capital letters), title banner, progress bar and the pace of its cuts. It replaces the look above for this reel.</p>
+     <input type="url" name="reference_url" id="ru" placeholder="Paste a link from Instagram, TikTok, YouTube or Facebook">
+     <label class="f" for="rf" style="font-size:14px">Or upload the reel <small>if the link is refused (Instagram often refuses)</small></label><input type="file" name="reference" id="rf" accept="video/*">
+    </div>
+
+    <label class="f" for="bn">Title banner <small>optional</small></label>
+    <input type="text" name="banner" id="bn" maxlength="120" placeholder="3 mistakes that cost you clients">
+
+    <label class="f" for="ins">Direct the edit <small>optional, one instruction per line</small></label>
+    <div class="drrow" id="drW" hidden><button type="button" class="ghost" id="drGo">Let the AI draft these from my video</button><span id="drM" class="mut" style="font-size:14px"></span></div>
+    <ul class="tips" id="drTips" hidden></ul>
+    <textarea class="script" name="instructions" id="ins" rows="4" style="margin-top:8px" placeholder='add b-roll of a busy café when I say "my first client" for 3 seconds&#10;add a video of hands typing on a laptop at 0:41 for 3s, split screen&#10;show text "MINDSET" when I say "mindset"'></textarea>
+
+    <label class="f">Hooks <small>included: the first seconds decide if people stay, a rehook keeps them</small></label>
+    <div class="chips" role="radiogroup" aria-label="Hooks">
+     <label><input type="radio" name="hook" value="auto" checked><span>Automatic <small>about 2 per reel</small></span></label>
+     <label><input type="radio" name="hook" value="pick"><span>I'll choose</span></label>
+     <label><input type="radio" name="hook" value="off"><span>Off</span></label>
+    </div>
+    <div class="chips" id="htW" hidden style="margin-top:8px" aria-label="Hook types">
+     <label title="Your strongest line opens the reel"><input type="checkbox" name="ht" value="verbal" checked><span>Verbal hook</span></label>
+     <label title="A short title on screen for the first seconds"><input type="checkbox" name="ht" value="title" checked><span>Title hook</span></label>
+     <label title="A quick deliberate punch-in early on"><input type="checkbox" name="ht" value="interrupt"><span>Pattern interrupt</span></label>
+     <label title="Mid-reel, a short line before your next point"><input type="checkbox" name="ht" value="rehook"><span>Rehook</span></label>
+    </div>
+
+    <div id="abW"><label class="f">Visuals <small>placed on the words they show. Screens are drawn for you and free; AI pictures cost credits only when made</small></label>
+     <div class="chips" role="radiogroup" aria-label="Visuals">
+      <label><input type="radio" name="auto_broll" value=""><span>Off</span></label>
+      <label><input type="radio" name="auto_broll" value="screens" checked><span>Screens <small>free</small></span></label>
+      <label class="abP" hidden><input type="radio" name="auto_broll" value="light"><span>Screens + pictures <small>up to 3 AI pictures</small></span></label>
+      <label class="abP" hidden><input type="radio" name="auto_broll" value="rich"><span>Rich <small>4 AI pictures and a 3 s clip</small></span></label>
+     </div>
+     <div style="margin:14px 0"><button type="button" class="ghost" id="chooseCreateBank">Choose from B-roll Bank</button></div>
+     <input type="hidden" name="bank_visuals" id="bankVisualsInput" value="[]">
+     <div id="createBankRows"></div>
+     <label class="f" style="margin-top:10px">Documents on the screens in <small>the headline always follows your video's language</small></label>
+     <div class="chips" role="radiogroup" aria-label="Documents on the screens in">
+      <label><input type="radio" name="doc_lang" value="" checked><span>Automatic <small>English, French for French videos</small></span></label>
+      <label><input type="radio" name="doc_lang" value="ar"><span>Arabic</span></label>
+      <label><input type="radio" name="doc_lang" value="en"><span>English</span></label>
+      <label><input type="radio" name="doc_lang" value="fr"><span>French</span></label>
+     </div></div>
+
+    <details class="more" id="optW"><summary>Timing, spoken edits, energy, colour and sound</summary>
+     <label class="f">Timing</label>
+     <div class="chips" role="radiogroup" aria-label="Timing">
+      <label><input type="radio" name="timing" value="cut" checked><span>Cut retakes and long pauses</span></label>
+      <label><input type="radio" name="timing" value="keep"><span>Keep my timing <small>same length, frame for frame</small></span></label></div>
+     <label class="f">Edits I say out loud <small>"zoom in", "black and white", "write three steps", "let me show you", then "back to normal"</small></label>
+     <div class="chips" role="radiogroup" aria-label="Edits I say out loud">
+      <label><input type="radio" name="orders" value="" checked><span>Off</span></label>
+      <label><input type="radio" name="orders" value="1"><span>Do what I say <small>on the word, or on my snap or pointing hand</small></span></label></div>
+     <label class="f">Energy</label>
+     <div class="chips" role="radiogroup" aria-label="Energy">
+      <label><input type="radio" name="energy" value="calm" checked><span>Calm</span></label>
+      <label><input type="radio" name="energy" value="lively"><span>Lively</span></label>
+      <label><input type="radio" name="energy" value="max"><span>Max <small>something new every 1 to 2 s</small></span></label></div>
+     <label class="f">Colour</label>
+     <div class="chips" role="radiogroup" aria-label="Colour">
+      <label><input type="radio" name="colour" value="natural" checked><span>Natural skin <small>removes screen and LED tints, a touch of warmth</small></span></label>
+      <label><input type="radio" name="colour" value="none"><span>As recorded</span></label></div>
+     <label class="f">Voice</label>
+     <div class="chips" role="radiogroup" aria-label="Voice">
+      <label><input type="radio" name="voice" value="clean" checked><span>Clean</span></label>
+      <label><input type="radio" name="voice" value="strong"><span>Noisy room</span></label>
+      <label><input type="radio" name="voice" value="none"><span>As recorded</span></label></div>
+     <label class="f">Music</label>
+     <div class="chips" role="radiogroup" aria-label="Music">
+      <label><input type="radio" name="music" value="none" checked><span>None</span></label>
+      <label><input type="radio" name="music" value="bed"><span>Soft music bed <small>made for your reel, dips under your voice, free</small></span></label></div>
+     <label class="f">Loudness</label>
+     <div class="chips" role="radiogroup" aria-label="Loudness">
+      <label><input type="radio" name="loudness" value="-14" checked><span>-14 LUFS <small>Instagram, TikTok, YouTube</small></span></label>
+      <label><input type="radio" name="loudness" value="-16"><span>-16 LUFS <small>a little quieter</small></span></label></div>
+     <label class="f">Intro and ending</label>
+     <div class="chips" role="radiogroup" aria-label="Intro and ending">
+      <label><input type="radio" name="looks" value="1" checked><span>Your name at the start, a button for your call to action</span></label>
+      <label><input type="radio" name="looks" value="0"><span>Off</span></label></div>
+     <div class="row2" style="margin-top:8px"><input type="text" name="intro_name" maxlength="40" placeholder="Name on screen (empty: brand name)" aria-label="Name for the intro">
+      <input type="text" name="intro_tag" maxlength="60" placeholder="A short line under it, like Finance coach" aria-label="Line under the name"></div>
+     <div id="coW" hidden><label class="f">Cut-out effects <small id="coP">paid, per minute, only if used</small></label>
+      <div class="chips" role="radiogroup" aria-label="Cut-out effects">
+       <label><input type="radio" name="cutout" value="" checked><span>Off</span></label>
+       <label><input type="radio" name="cutout" value="1"><span>On <small>words behind you and a new background, when you ask for them out loud</small></span></label></div></div>
+    </details>
+
+    <div id="ubW" hidden><label class="f">My brand <small id="ubN"></small></label>
+     <div class="chips" role="radiogroup" aria-label="Use my brand">
+      <label><input type="radio" name="use_brand" value="1" checked><span>Use my brand</span></label>
+      <label><input type="radio" name="use_brand" value="0"><span>Not for this reel</span></label></div></div>
+
+
+    <div id="quote" hidden></div>
+    <button class="big" id="go">Edit my reel</button>
+   </form>
+
+   <section class="surface" id="res" hidden><div id="status"></div><div id="detail"></div>
+    <div id="capW" class="aibox" hidden><h3>Caption for your post</h3><p class="mut">Written from what you say in the reel, in your language and your voice. Free.</p>
+     <div class="chips" role="radiogroup" aria-label="Goal of the post" style="margin-top:10px">
+      <label><input type="radio" name="goal" value="reach"><span>Reach new people</span></label>
+      <label><input type="radio" name="goal" value="trust" checked><span>Build trust</span></label>
+      <label><input type="radio" name="goal" value="sales"><span>Get clients</span></label></div>
+     <div class="drrow"><button type="button" id="capGo">Write my caption</button><button type="button" class="ghost" id="capCopy" hidden>Copy</button><span id="capM" class="mut" style="font-size:14px"></span></div>
+     <textarea id="capT" hidden aria-label="Your caption"></textarea></div>
+    <div id="rev" hidden><h3>Change this reel</h3><p class="mut">Say what to change, in your own words. Each change costs 1 credit plus any new pictures or clips. This version is kept.</p>
+     <div class="aibox" id="aiW" hidden><h3>Ideas from the AI</h3><p class="mut">It watches what you say and suggests changes. Asking is free; you pay only for the one you apply.</p>
+      <div class="askrow"><input id="askT" type="text" maxlength="500" placeholder="Optional: ask something, like how to make the ending stronger"><button type="button" class="ghost" id="askGo">Get ideas</button></div>
+      <div id="ideas"></div></div>
+     <textarea class="script" id="revT" rows="3" placeholder='make the captions bigger and yellow&#10;cut from "so basically" to "anyway"&#10;replace "air" with "AI" in the captions'></textarea>
+     <div class="row" style="margin-top:12px;align-items:center"><button id="revGo" style="flex:0 0 auto">Apply change</button><span id="revM" class="mut"></span></div></div>
+   </section>
+  </div>
+ </div>
+</section>
+
+<!-- studio -->
+<section data-panel="studio" hidden>
+ <div class="panel-head"><div><h2>Studio</h2><p class="mut">Describe a picture or a short clip and it is made for you. Or upload a picture and say how to change it. Use any result in a reel by its number: <i>use visual 12 when I say "..." for 3 seconds</i>.</p></div></div>
+ <div class="surface">
+  <label class="f" for="sp" style="margin-top:0">Describe it</label>
+  <textarea id="sp" rows="3" placeholder="a modern server room with blinking blue lights, slow camera move"></textarea>
+  <div class="studio-top" style="margin-top:14px">
+   <div class="row" style="align-items:end">
+    <div style="flex:0 1 auto"><span class="f dim" style="display:block;margin:0 0 8px;font-size:14px">Make a</span>
+     <div class="chips" role="radiogroup" aria-label="Make a">
+      <label><input type="radio" name="kind" value="image" checked><span>Picture</span></label>
+      <label><input type="radio" name="kind" value="video"><span>Video clip</span></label></div></div>
+    <div id="ssW" hidden style="flex:0 1 110px"><label class="f" for="ss" style="margin:0 0 8px;font-size:14px">Seconds</label><input id="ss" type="number" min="2" max="8" value="3"></div>
+    <div style="flex:1 1 220px"><label class="f" for="sr" style="margin:0 0 8px;font-size:14px">Start from a picture <small>optional</small></label><input id="sr" type="file" accept="image/png,image/jpeg,image/webp"></div>
+   </div>
+   <button id="sgo">Create</button>
+  </div>
+  <p id="sm" class="err" style="margin-top:10px"></p>
+ </div>
+ <h3 style="margin-top:30px">Your visuals</h3><p class="mut" id="keepL" style="margin-top:-4px"></p>
+ <div id="lib"><div class="empty">Nothing here yet. Describe a picture above and it appears here.</div></div>
+</section>
+
+<!-- carousels -->
+<section data-panel="carousels" hidden>
+ <div class="panel-head"><div><h2>Carousels</h2><p class="mut">Build a carousel post from photos in your Carousel Bank: Single Photo or Split Photo slides, a line of text in your brand colours, then export as a ZIP of images.</p></div></div>
+ <div class="surface" style="margin-bottom:20px">
+  <div class="row" style="margin-bottom:10px"><select id="carPick" style="flex:1"></select>
+   <button type="button" id="carNew">New carousel</button></div>
+  <div id="carProjErr" class="err"></div>
+ </div>
+ <div id="carEditBox" hidden>
+  <div class="surface" style="margin-bottom:20px">
+   <div class="row" style="justify-content:space-between;align-items:center">
+    <h3 id="carProjName" style="margin:0"></h3>
+    <span><button type="button" class="ghost" id="carProjRename">Rename</button> <button type="button" class="ghost" id="carProjDelete">Delete</button>
+     <a class="btn ghost" id="carProjExport" href="#" download>Export ZIP</a></span></div>
+  </div>
+  <div class="surface" style="margin-bottom:20px">
+   <div class="vlist" id="carSlides"></div>
+  </div>
+  <div class="surface addbox">
+   <b id="carFormTitle">Add a slide</b>
+   <div class="chips" style="margin-top:10px" role="radiogroup" aria-label="Slide layout">
+    <label><input type="radio" name="carLayout" value="single" checked><span>Single Photo</span></label>
+    <label><input type="radio" name="carLayout" value="split"><span>Split Photo</span></label></div>
+   <p class="mut" id="carPhotoHint" style="margin:8px 0 2px">Pick a photo (tap a second one for Split Photo):</p>
+   <div class="libpick" id="carPhotoPick"></div>
+   <input id="carText" type="text" maxlength="140" placeholder="Words for this slide (optional)" style="margin-top:10px">
+   <p class="mut" id="carTextCount" style="margin:2px 0 0;font-size:12px"></p>
+   <div class="chips" style="margin-top:8px" role="radiogroup" aria-label="Text position">
+    <label><input type="radio" name="carTextPos" value="bottom" checked><span>Text at bottom</span></label>
+    <label><input type="radio" name="carTextPos" value="top"><span>Text at top</span></label></div>
+   <div style="margin-top:12px">
+    <p class="mut" style="margin:0 0 4px"><b>Crop</b> <small>pan each photo within its frame</small></p>
+    <div class="chips" role="radiogroup" aria-label="Which photo to crop">
+     <label><input type="radio" name="carCropWhich" value="0" checked><span id="carCropWhich0Lbl">Photo</span></label>
+     <label id="carCropWhich1Wrap" hidden><input type="radio" name="carCropWhich" value="1"><span>Bottom photo</span></label></div>
+    <label class="f" for="carCropX" style="margin-top:6px">Pan (left/right)</label><input id="carCropX" type="range" min="0" max="1" step="0.02" value="0.5">
+    <label class="f" for="carCropY" style="margin-top:6px">Pan (up/down)</label><input id="carCropY" type="range" min="0" max="1" step="0.02" value="0.5">
+   </div>
+   <div style="margin-top:12px">
+    <p class="mut" style="margin:0 0 4px"><b>Typography</b> <small>defaults to your brand colours</small></p>
+    <div class="row" style="align-items:center">
+     <label style="display:inline-flex;align-items:center;gap:6px">Text colour <input type="color" id="carTextColor"></label>
+     <label style="display:inline-flex;align-items:center;gap:6px">Box colour <input type="color" id="carBoxColor"></label>
+     <button type="button" class="ghost" id="carColorReset">Use brand colours</button>
+    </div>
+    <label class="f" for="carTextScale" style="margin-top:6px">Text size</label>
+    <input id="carTextScale" type="range" min="0.6" max="1.6" step="0.05" value="1">
+   </div>
+   <div class="row" style="margin-top:10px;align-items:center">
+    <button type="button" id="carPreviewGo" class="ghost">Preview</button>
+    <button type="button" id="carSlideAdd">Add slide</button>
+    <button type="button" class="ghost" id="carFormCancel" hidden>Cancel edit</button>
+    <span class="mut" id="carSlideM"></span>
+   </div>
+   <img id="carPreviewImg" hidden style="max-width:220px;border-radius:10px;margin-top:10px;display:block">
+  </div>
+ </div>
+</section>
+
+<!-- split screen -->
+<section data-panel="splitscreen" hidden>
+ <div class="panel-head"><div><h2>Split Screen</h2><p class="mut">Two clips, one on top and one on the bottom, with optional text and music. Pick clips from your B-roll Bank or your Studio. Renders are capped at 30 seconds and finish in a few seconds (no waiting in My reels).</p></div></div>
+ <div class="surface" style="margin-bottom:20px">
+  <div class="row" style="margin-bottom:10px"><select id="ssPick" style="flex:1"></select>
+   <button type="button" id="ssNew">New Split Screen</button></div>
+  <div id="ssProjErr" class="err"></div>
+ </div>
+ <div id="ssEditBox" hidden>
+  <div class="surface" style="margin-bottom:20px">
+   <div class="row" style="justify-content:space-between;align-items:center">
+    <h3 id="ssProjName" style="margin:0"></h3>
+    <span><button type="button" class="ghost" id="ssProjRename">Rename</button> <button type="button" class="ghost" id="ssProjDelete">Delete</button></span></div>
+  </div>
+  <div class="surface" style="margin-bottom:20px">
+   <div id="ssSinglePairBox">
+    <div class="row" style="align-items:flex-start;gap:16px">
+     <div style="flex:1"><p class="mut" style="margin:0 0 6px"><b>Top clip</b></p><div id="ssTopSlot"></div>
+      <button type="button" class="ghost" id="ssTopPick" style="margin-top:6px">Choose top clip</button></div>
+     <div style="flex:1"><p class="mut" style="margin:0 0 6px"><b>Bottom clip</b></p><div id="ssBottomSlot"></div>
+      <button type="button" class="ghost" id="ssBottomPick" style="margin-top:6px">Choose bottom clip</button></div>
+    </div>
+    <div class="row" style="margin-top:14px;align-items:center">
+     <label style="display:inline-flex;align-items:center;gap:6px"><input type="checkbox" id="ssSwap"><span>Swap top and bottom</span></label>
+    </div>
+   </div>
+   <div id="ssPickBox" hidden style="margin-top:14px">
+    <p class="mut" id="ssPickLabel" style="margin:0 0 6px"></p>
+    <div class="libpick" id="ssPickGrid"></div>
+    <div class="row" style="margin-top:8px;align-items:center"><input type="file" id="ssUploadFile" accept="video/*"><button type="button" id="ssUploadGo" class="ghost">Upload a clip</button> <span class="mut" id="ssUploadM"></span></div>
+    <button type="button" class="ghost" id="ssPickCancel" style="margin-top:8px">Cancel</button>
+   </div>
+  </div>
+  <div class="surface" style="margin-bottom:20px" id="ssPairsBox">
+   <div class="row" style="justify-content:space-between;align-items:center">
+    <h3 style="margin:0">Sequence <small class="mut">multiple pairs, one after another</small></h3>
+    <button type="button" class="ghost" id="ssPairAdd">Add pair</button></div>
+   <p class="mut" id="ssPairsHint" style="margin:6px 0 0"></p>
+   <div id="ssPairsList" style="margin-top:10px"></div>
+  </div>
+  <div class="surface" style="margin-bottom:20px" id="ssCropBox" hidden>
+   <h3 style="margin-top:0">Crop</h3>
+   <p class="mut" id="ssCropLabel" style="margin:0 0 10px"></p>
+   <label class="f" for="ssCropZoom">Zoom</label>
+   <input id="ssCropZoom" type="range" min="1" max="3" step="0.05" value="1">
+   <label class="f" for="ssCropX" style="margin-top:10px">Pan (left/right)</label>
+   <input id="ssCropX" type="range" min="0" max="1" step="0.02" value="0.5">
+   <label class="f" for="ssCropY" style="margin-top:10px">Pan (up/down)</label>
+   <input id="ssCropY" type="range" min="0" max="1" step="0.02" value="0.5">
+   <div class="row" style="margin-top:12px">
+    <button type="button" id="ssCropSave">Save crop</button>
+    <button type="button" class="ghost" id="ssCropReset">Reset</button>
+    <button type="button" class="ghost" id="ssCropCancel">Cancel</button>
+   </div>
+  </div>
+  <div class="surface" style="margin-bottom:20px">
+   <label class="f" for="ssText">Caption text <small>optional, shown near the bottom, for the whole render</small></label>
+   <input id="ssText" type="text" maxlength="140" placeholder="No caption">
+   <div id="ssDurationBox">
+    <label class="f" for="ssDuration" style="margin-top:10px">Length (seconds) <small>capped at 30s, and at the shorter of your two clips</small></label>
+    <input id="ssDuration" type="number" min="1" max="30" step="1" placeholder="30">
+   </div>
+  </div>
+  <div class="surface" style="margin-bottom:20px">
+   <h3 style="margin-top:0">Music</h3>
+   <div class="srow"><span>Music bed</span><label class="chips" style="display:inline-flex"><input type="checkbox" id="ssBed"><span id="ssBedLbl">Off</span></label></div>
+   <div class="srow"><span>Bed energy</span><div class="chips">
+    <label><input type="radio" name="ssEnergy" value="calm" checked><span>Calm</span></label>
+    <label><input type="radio" name="ssEnergy" value="lively"><span>Lively</span></label>
+    <label><input type="radio" name="ssEnergy" value="max"><span>Max</span></label></div></div>
+   <div class="srow" style="align-items:flex-start"><span>Your own track</span><div id="ssTrackArea" style="flex:1"></div></div>
+   <div class="srow"><span>Music volume</span><input type="range" id="ssLevel" min="-40" max="6" step="1" value="-24"></div>
+   <div class="srow"><span>Starting point (s)</span><input type="range" id="ssStart" min="0" max="180" step="1" value="0"></div>
+   <div class="srow"><span>Fade in (s)</span><input type="range" id="ssFadeIn" min="0" max="8" step="0.1" value="0"></div>
+   <div class="srow"><span>Fade out (s)</span><input type="range" id="ssFadeOut" min="0" max="8" step="0.1" value="0.8"></div>
+  </div>
+  <div class="surface">
+   <button type="button" id="ssRenderGo">Render</button> <span class="mut" id="ssRenderM"></span>
+   <div id="ssResult" style="margin-top:12px"></div>
+  </div>
+ </div>
+</section>
+
+<!-- my brand -->
+<section data-panel="brand" hidden>
+ <div class="panel-head"><div><h2>My brand</h2><p class="mut">Save your logo, colours and the way you talk once. Every new reel uses them, and the AI writes hooks, captions and ideas in your voice.</p></div></div>
+ <div class="brand-grid">
+  <form class="surface" id="bf" autocomplete="off">
+   <h3 style="margin-top:0">Who you are</h3>
+   <div class="row"><div><label class="f" for="bName">Name or business</label><input id="bName" type="text" maxlength="60"></div>
+    <div><label class="f" for="bHandle">Handle <small>without the @</small></label><input id="bHandle" type="text" maxlength="31" placeholder="yourname"></div></div>
+   <label class="f" for="bLogo">Logo <small>a PNG with a see-through background works best</small></label>
+   <div class="logo-row"><div class="logo-box" id="bLogoBox"><span class="mut" style="font-size:13px">No logo</span></div>
+    <div><input type="file" id="bLogo" accept="image/png,image/jpeg,image/webp"><p style="margin:8px 0 0"><button class="link" id="bLogoDel" type="button" hidden>Remove the logo</button></p><p id="bLogoM" class="mut" style="font-size:14px"></p></div></div>
+   <h3>Colours</h3>
+   <div class="row"><div><label class="f" for="bP">Main colour <small>banner, text cards, closing card</small></label><div class="colr"><input type="color" id="bPc" aria-label="Pick the main colour"><input id="bP" type="text" maxlength="7" placeholder="#0E7C66"></div></div>
+    <div><label class="f" for="bA">Accent <small>caption highlight, callouts</small></label><div class="colr"><input type="color" id="bAc" aria-label="Pick the accent colour"><input id="bA" type="text" maxlength="7" placeholder="#FFD400"></div></div></div>
+   <h3>New reels start with</h3>
+   <label class="f">Look</label>
+   <div class="chips" role="radiogroup" aria-label="Default look">
+    <label><input type="radio" name="bPreset" value=""><span>No default</span></label><label><input type="radio" name="bPreset" value="clean"><span>Clean</span></label>
+    <label><input type="radio" name="bPreset" value="bold"><span>Bold</span></label><label><input type="radio" name="bPreset" value="editorial"><span>Editorial</span></label>
+    <label><input type="radio" name="bPreset" value="rawcut"><span>Raw cut</span></label></div>
+   <label class="f">Language you usually speak</label>
+   <div class="chips" role="radiogroup" aria-label="Default language">
+    <label><input type="radio" name="bLang" value=""><span>No default</span></label><label class="mlA"><input type="radio" name="bLang" value="auto"><span>Detect it</span></label>
+    <label><input type="radio" name="bLang" value="en"><span>English</span></label><label class="ml"><input type="radio" name="bLang" value="ar"><span>Arabic</span></label>
+    <label class="ml"><input type="radio" name="bLang" value="fr"><span>French</span></label></div>
+   <label class="f">Closing card <small>your logo on your main colour for the last 1.8 seconds</small></label>
+   <div class="chips" role="radiogroup" aria-label="Closing card">
+    <label><input type="radio" name="bEnd" value="1"><span>On</span></label><label><input type="radio" name="bEnd" value="0" checked><span>Off</span></label></div>
+   <label class="f" for="bEndLine">Line on the closing card <small>optional</small></label><input id="bEndLine" type="text" maxlength="60" placeholder="New tips every Tuesday">
+   <h3>How you talk</h3>
+   <label class="f" for="bTone">Tone of voice</label><textarea id="bTone" rows="2" maxlength="300" placeholder="Warm and direct, short sentences, a bit of humour"></textarea>
+   <label class="f" for="bAud">Who you talk to</label><textarea id="bAud" rows="2" maxlength="300" placeholder="Small business owners who want more clients online"></textarea>
+   <label class="f" for="bLikes">What you like in your reels</label><textarea id="bLikes" rows="2" maxlength="500" placeholder="Real examples, clear numbers, calm pictures"></textarea>
+   <label class="f" for="bAvoid">What to avoid</label><textarea id="bAvoid" rows="2" maxlength="500" placeholder="Hype words, slang, an emoji in every line"></textarea>
+   <label class="f">Most of your posts aim to</label>
+   <div class="chips" role="radiogroup" aria-label="Main goal">
+    <label><input type="radio" name="bGoal" value="reach"><span>Reach new people</span></label><label><input type="radio" name="bGoal" value="trust" checked><span>Build trust</span></label>
+    <label><input type="radio" name="bGoal" value="sales"><span>Get clients</span></label></div>
+   <label class="f" for="bCta">Your usual call to action</label><input id="bCta" type="text" maxlength="150" placeholder="Comment GUIDE and I will send it to you">
+   <label class="f" for="bTags">Your hashtags <small>up to 8</small></label><input id="bTags" type="text" maxlength="300" placeholder="#smallbusiness #marketingtips">
+   <button class="big" id="bSave" type="submit">Save my brand</button><p id="bM" class="mut" style="margin-top:10px"></p>
+  </form>
+  <div class="brand-side"><h3 style="margin-top:0">Closing card</h3><div class="card-prev" id="bPrevW"><span style="padding:20px">Save your brand to see the closing card.</span></div>
+   <p class="mut" style="font-size:14px;margin-top:10px">This is how the end of each reel looks when the closing card is on. Reels you already made keep the brand they were made with.</p></div>
+ </div>
+</section>
+
+<!-- reels -->
+<section data-panel="reels" hidden>
+ <div class="panel-head"><div><h2>My reels</h2><p class="mut">Every edit and every change you made, newest first. <span id="keepR"></span></p></div></div>
+ <div id="reels"><div class="empty">No reels yet. Your first one starts in Create.</div></div>
+</section>
+
+<!-- credits -->
+<section data-panel="credits" hidden id="buy">
+ <div class="panel-head"><div><h2>Credits</h2><p class="mut" id="planL"></p></div></div>
+ <div class="surface">
+  <div id="plansW" hidden><h3 style="margin-top:0">Monthly plans</h3><div id="plans" class="offers"></div></div>
+  <div id="packsW" hidden><h3>One-time packs</h3><div id="packs" class="offers"></div></div>
+  <p id="buyN" class="mut" style="margin-top:14px"></p>
+  <div id="selfW" hidden><h3>Add credits to your own account</h3><p class="mut" style="margin-top:-4px">Admins only, for demos and testing. It is recorded in your credit history.</p>
+   <div class="row" style="align-items:center"><input id="selfN" type="number" min="1" max="100000" placeholder="credits" style="flex:0 1 160px"><button id="selfGo" type="button" style="flex:0 0 auto">Add to my account</button><span id="selfM" class="mut"></span></div></div>
+  <h3>What things cost</h3><table class="list" id="ptab"></table>
+  <p class="mut" style="margin-top:12px">Cuts, captions, title banner, callouts and text cards are included in the edit price. You only pay for pictures and clips that were actually made.</p>
+ </div>
+ <div class="surface" style="margin-top:18px">
+  <h3 style="margin-top:0">Your data</h3>
+  <p class="mut" id="keepN"></p>
+  <div class="row" style="align-items:center"><a class="btn ghost" href="/api/account/data" download style="flex:0 0 auto">Download my data</a><button class="ghost danger" id="delOpen" type="button" style="flex:0 0 auto">Delete my account</button></div>
+  <div id="delBox" class="delbox" hidden>
+   <p style="margin-top:0"><b>This cannot be undone.</b> Your reels, uploads, pictures and clips are deleted straight away and your <b id="delCr">0</b> credits are lost. If you are due a refund, ask for it first (see the <a href="/refunds">refund policy</a>).</p>
+   <label class="f" for="delE">To confirm, type your email address: <b id="delMe"></b></label><input id="delE" type="email" autocomplete="off" spellcheck="false">
+   <div class="row" style="margin-top:12px;align-items:center"><button id="delGo" class="danger" type="button" disabled style="flex:0 0 auto">Delete my account for good</button><button class="link" id="delNo" type="button" style="flex:0 0 auto">Keep my account</button></div>
+   <p id="delM" class="err" style="margin-bottom:0"></p>
+  </div>
+ </div>
+</section>
+
+
+<!-- hand editor -->
+<section data-panel="editor" hidden>
+ <div class="ed-top">
+  <div><button class="link" id="edBack" type="button">Back to the reel</button><h2 style="margin-top:6px">Edit by hand</h2></div>
+  <div class="ed-acts"><a class="btn ghost" id="edExport" href="#" download>Export for CapCut</a><button id="edRender" type="button">Render changes</button></div>
+ </div>
+ <p id="edMsg" class="mut" hidden></p>
+ <div class="ed-grid">
+  <div class="ed-stage">
+   <div class="ed-frame"><div class="ed-in"><video id="edV" playsinline preload="auto"></video>
+    <div class="ov" id="edOv"><div class="ov-vis" id="ovVis" hidden></div><div class="ov-card" id="ovCard" hidden><span></span></div>
+     <div class="ov-ban" id="ovBan" hidden><span></span></div><div class="ov-cap" id="ovCap"></div><div class="ov-bar" id="ovBar" hidden></div></div></div></div>
+   <div class="ed-play"><button id="edPlay" type="button" aria-label="Play">&#9654;</button><span id="edTime">0:00 / 0:00</span></div>
+   <p class="ed-note" id="edTz" hidden>The opening teaser is not shown in this preview; it stays in the rendered reel.</p>
+   <p class="ed-note">Live preview. The rendered reel follows your face and uses the exact caption font, so it can look slightly different.</p>
+   <p class="ed-note" id="edEc" hidden>Your closing card is added at the end when you render.</p>
+  </div>
+  <div>
+   <div class="tl" id="tl" title="Click to jump. Drag a block to move it, drag its right edge to make it longer or shorter."><div class="ph" id="tlPh"></div></div>
+   <div class="tl-scale"><span>0:00</span><span id="tlEnd">0:00</span></div>
+   <div class="ed-tabs" role="tablist" style="margin-top:18px">
+    <button role="tab" data-et="words" aria-selected="true">Words</button><button role="tab" data-et="visuals" aria-selected="false">Visuals</button><button role="tab" data-et="style" aria-selected="false">Captions and style</button><button role="tab" data-et="ai" aria-selected="false" id="etAi">AI ideas</button></div>
+   <div class="surface" data-ep="words">
+    <div class="legend"><i>Tap a word to jump to it. To select a stretch, shift-click or use Select up to.</i><i style="color:var(--rose)">Red: cut by you</i><i style="color:var(--dim)">Grey: removed by the AI</i><i style="color:var(--amber)">Amber: corrected</i></div>
+    <div class="selbar" id="selbar" hidden><span id="selT" class="mut"></span><button id="sMore" class="ghost" type="button">Select up to...</button><button id="sCut" type="button">Cut</button><button id="sBack" class="ghost" type="button">Put back</button>
+     <input id="sFix" type="text" placeholder="Correct the word" hidden><button id="sFixGo" class="ghost" type="button" hidden>Save word</button></div>
+    <div class="words" id="words"></div>
+   </div>
+   <div class="surface" data-ep="visuals" hidden>
+    <div class="vlist" id="vlist"></div>
+    <div class="addbox"><b>Add a visual at the playhead</b> <span class="mut" id="addAt"></span>
+     <div class="chips" style="margin-top:10px" role="radiogroup" aria-label="Kind of visual">
+      <label><input type="radio" name="addk" value="lib" checked><span>From my Studio</span></label>
+      <label><input type="radio" name="addk" value="image"><span>New picture</span></label>
+      <label><input type="radio" name="addk" value="video"><span>New clip</span></label>
+      <label><input type="radio" name="addk" value="card"><span>Text card</span></label>
+      <label><input type="radio" name="addk" value="bank"><span>From my B-roll Bank</span></label>
+      <label><input type="radio" name="addk" value="upload"><span>Upload Image/Clip</span></label></div>
+     <div id="addLib"><div class="libpick" id="libpick"></div></div>
+     <div id="addTxt" hidden><input id="addIn" type="text" style="margin-top:10px"><button id="addGo" type="button" style="margin-top:10px">Add</button> <span class="mut" id="addCost"></span></div>
+     <div id="addBank" hidden>
+      <p class="mut" id="bankAddEmpty" style="margin:10px 0"></p>
+      <div class="libpick" id="bankAddPick"></div>
+     </div>
+     <div id="addUpload" hidden style="margin-top:10px">
+      <input type="file" id="uploadFile" accept="image/png,image/jpeg,image/webp,video/*">
+      <button id="uploadGo" type="button">Add</button> <span class="mut" id="uploadM"></span>
+     </div>
+    </div>
+   </div>
+   <div class="surface" data-ep="style" hidden id="stylebox"></div>
+   <div class="surface" data-ep="ai" hidden><p class="mut" style="margin-top:0">The AI reads this reel and suggests changes. Applying one makes a new version from the last render (hand changes you have not rendered yet are not included).</p>
+    <div class="askrow"><input id="edAskT" type="text" maxlength="500" placeholder="Optional: ask something, like where to add a picture"><button type="button" class="ghost" id="edAskGo">Get ideas</button></div>
+    <div id="edIdeas"></div></div>
+  </div>
+ </div>
+</section>
+
+<!-- admin -->
+<section data-panel="admin" hidden id="adm">
+ <div class="panel-head"><div><h2>Admin</h2><p id="costs" class="mut"></p></div></div>
+ <div class="surface">
+  <h3 style="margin-top:0" id="gT">Add or offer credits to a customer</h3>
+  <p class="mut" style="margin-top:-4px">Click "+ credits" next to a customer in the list below, or type their email. The note says why (a gift, cash, a bank transfer) and is kept in their credit history. A minus number takes credits back.</p>
+  <div class="row"><input id="ge" type="email" placeholder="customer email"><input id="gc" type="number" placeholder="credits"><input id="gn" type="text" list="gNotes" placeholder="note (gift, cash, bank transfer...)"></div>
+  <datalist id="gNotes"><option value="Gift"><option value="Free trial offer"><option value="Paid in cash"><option value="Paid by bank transfer"><option value="Paid by wallet transfer"><option value="Correction"></datalist>
+  <div class="row" style="margin-top:12px;align-items:center"><button id="gg" style="flex:0 0 auto">Add credits</button><span id="gm" class="mut"></span></div>
+  <h3>Customers</h3><div id="users" style="overflow-x:auto"></div>
+  <h3>Delete a customer's account</h3>
+  <p class="mut" style="margin-top:-4px">Removes their reels and files at once. Payment and credit records stay, without the email. Cancel any monthly plan in Paddle first.</p>
+  <div class="row"><input id="de" type="email" placeholder="customer email" autocomplete="off"><button id="dg" class="ghost danger" type="button" style="flex:0 0 auto">Delete account</button></div>
+  <p id="dm" class="mut"></p>
+  <h3>Old files</h3>
+  <div class="row" style="align-items:center"><button id="cg" class="ghost" type="button" style="flex:0 0 auto">Run the clean-up now</button><span id="cm" class="mut"></span></div>
+ </div>
+</section>
+</div>
+</main>
+<footer class="foot"><a href="/terms">Terms of use</a><a href="/privacy">Privacy</a><a href="/refunds">Refunds</a></footer>
+
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pick=n=>{const r=document.querySelector('input[name="'+n+'"]:checked');return r?r.value:''};
+const api=async(p,o={})=>{const r=await fetch(p,o);let j=null;try{j=await r.json()}catch(e){};if(!r.ok)throw new Error((j&&j.detail)||('Error '+r.status));return j};
+const post=(p,b)=>api(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+const qs=new URLSearchParams(location.search);let view=qs.get('reset')?'reset':'login',me=null,cfg=null,paddleReady=false,dur=0;
+function flash(t,bad){const f=$('flash');f.textContent=t;f.hidden=!t;f.className='note'+(bad?' err':'')}
+if(qs.get('verified')==='1')flash('Email confirmed. You can start editing.');
+if(qs.get('verified')==='0')flash('That confirmation link is no longer valid. Log in and ask for a new one.',1);
+if(qs.get('signin')==='failed')flash('Sign-in did not complete. Please try again.',1);
+
+/* tabs */
+function tab(name){document.querySelectorAll('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==name);
+ document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===name?'page':'false'));
+ if(name==='studio')studio();if(name==='filming')filmingInit();if(name==='carousels')carouselsInit();if(name==='splitscreen')splitscreenInit();window.scrollTo({top:0})}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+document.querySelectorAll('.home-card[data-home-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.homeTab));
+
+/* sign in */
+function mode(){const T={login:['Log in','Log in'],signup:['Create an account','Create account'],forgot:['Reset your password','Email me a reset link'],reset:['Choose a new password','Save new password']}[view];
+ $('go1').disabled=false;
+ $('authT').textContent=T[0];$('go1').textContent=T[1];$('authE').textContent='';$('authE').className='err';
+ $('sw').textContent=view==='login'?'Create an account':'Back to log in';$('sw').hidden=view==='login'&&!cfg.password_signup;
+ $('pwW').hidden=view==='forgot';$('em').hidden=$('emL').hidden=view==='reset';$('pwh').textContent=view==='login'?'':'at least 10 characters';
+ $('invW').hidden=!(view==='signup'&&cfg.invite_required);$('fg').hidden=view!=='login';$('pw').autocomplete=view==='login'?'current-password':'new-password';
+ const soc=view==='login'||view==='signup';$('social').hidden=!soc||!cfg.providers.length;$('orL').hidden=$('social').hidden;
+ $('consent').hidden=!(view==='signup'||(view==='login'&&cfg.providers.length))}
+$('sw').onclick=()=>{view=view==='login'?'signup':'login';mode()};$('fg').onclick=()=>{view='forgot';mode();if(!cfg.password_recovery){$('authE').textContent='Password reset email is not configured. Contact the administrator.';$('go1').disabled=true}};
+$('go1').onclick=async()=>{const E=$('authE');try{
+ if(view==='forgot'){await post('/api/password/forgot',{email:$('em').value});E.className='mut';E.textContent='If that email has an account, check its inbox and spam folder for a reset link. The link expires in one hour.';return}
+ if(view==='reset'){await post('/api/password/reset',{token:qs.get('reset'),password:$('pw').value});history.replaceState(null,'','/');view='login'}
+ else{const r=await post(view==='signup'?'/api/signup':'/api/login',{email:$('em').value,password:$('pw').value,invite:$('inv').value});
+  if(r&&r.email_error)$('rsM').textContent=r.email_error;}
+ $('pw').value='';flash('');load()}catch(e){E.className='err';E.textContent=e.message}};
+['em','pw','inv'].forEach(i=>$(i).addEventListener('keydown',e=>{if(e.key==='Enter')$('go1').click()}));
+$('out').onclick=async()=>{await post('/api/logout',{});load()};
+$('rs').onclick=async()=>{const r=await post('/api/resend-verification',{});$('rsM').textContent=r.sent?'Sent.':(r.detail||'Please wait a minute before asking again.')};
+
+async function load(){cfg=cfg||await api('/api/auth/config');try{me=await api('/api/me')}catch(e){me=null}
+ const resetting=view==='reset'&&qs.has('reset');
+ $('auth').hidden=!!me&&!resetting;$('app').hidden=!me||resetting;$('who').hidden=!me||resetting;$('nav').hidden=!me||resetting;
+ if(!me||resetting){$('social').innerHTML=cfg.providers.map(p=>'<a class="btn ghost" href="/auth/'+p.id+'/start">Continue with '+esc(p.label)+'</a>').join('');mode();return}
+ $('cr').textContent=me.credits;$('unv').hidden=me.verified;$('unvE').textContent=me.email;
+ const p=me.pricing;$('ptab').innerHTML='<tr><th>What</th><th class="n">Credits</th></tr>'+[['Edit, per started minute of recording',p.edit_per_minute],['Arabic or French speech, extra per minute',p.multilingual_per_minute],['Match a reference reel',p.style_match],['Generated picture, each',p.image],['Generated video, per second',p.video_per_second],['Change to a finished reel or another opening',p.revision],['Minimum per reel',p.minimum]].filter(r=>r[1]!==undefined).map(r=>'<tr><td>'+r[0]+'</td><td class="n">'+r[1]+'</td></tr>').join('');
+ const kd=me.keep_days;$('keepR').textContent=kd?'Reels are kept for '+kd+' days, so download the ones you want to keep.':'';
+ $('keepL').textContent=kd?'Pictures and clips are kept for '+kd+' days.':'';
+ $('keepN').textContent=(kd?'Your recordings, reels, pictures and clips are deleted automatically '+kd+' days after they are made. ':'')+'You can download everything we keep about your account, or delete the account.';
+ $('delMe').textContent=me.email;$('delCr').textContent=me.credits;
+ $('planL').textContent=me.plan?('Your plan: '+me.plan.name+' ('+me.plan.status+').'):'You have no monthly plan. Credits never expire.';
+ const L={done:'Ready',failed:'Failed',interrupted:'Stopped',reference_blocked:'Link refused'};
+ $('reels').innerHTML=me.reels.length?'<div class="gallery">'+me.reels.map(r=>'<div class="reel-card"><div class="tile">'+(r.status==='done'?'<video src="/api/jobs/'+r.id+'/video#t=0.5" preload="none" playsinline controls></video>':'<div class="tile wait" style="height:100%;border:0">'+esc(L[r.status]||'Working...')+'</div>')+'</div><p><span>'+new Date(r.created*1000).toLocaleDateString(undefined,{day:'numeric',month:'short'})+'</span>'+(r.status==='done'?'<span><a href="#" onclick="openEditor(\''+r.id+'\');return false">Edit</a> &nbsp; <a href="/api/jobs/'+r.id+'/video" download>Download</a></span>':'<span>'+esc(L[r.status]||r.status)+'</span>')+'</p></div>').join('')+'</div>':'<div class="empty">No reels yet. Your first one starts in Create.</div>';
+ billing();$('admTab').hidden=!me.is_admin;if(me.is_admin)admin();document.querySelectorAll('.abP').forEach(x=>x.hidden=!me.auto_broll);$('coW').hidden=!me.cutout;if(me.pricing&&me.pricing.cutout_per_minute)$('coP').textContent=me.pricing.cutout_per_minute+' credits per minute, charged only if a cut-out is made';$('selfW').hidden=!me.is_admin;
+ document.querySelectorAll('.ml,.mlA,#lAuto').forEach(l=>l.hidden=!me.multilingual);$('drW').hidden=!(me.ai&&($('vf').files[0]||window.editglowSavedSelection?.owner===me.email));$('etAi').hidden=!me.ai;
+ requote();sCost();if(!window._st){window._st=1;studio()}if(!window._br){window._br=1;loadBrand(true)}}
+
+async function billing(){const c=await api('/api/billing/config');
+ if(!c.provider){$('buyN').textContent='Online payment is not switched on yet. Contact us to add credits.';return}
+ $('buyN').textContent='Payment is handled by Paddle. Credits appear a few seconds after you pay.';
+ if(!paddleReady){await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.paddle.com/paddle/v2/paddle.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+  if(c.env==='sandbox')Paddle.Environment.set('sandbox');Paddle.Initialize({token:c.token,eventCallback:e=>{if(e.name==='checkout.completed')setTimeout(load,4000)}});paddleReady=true}
+ const fill=(box,wrap,list)=>{$(wrap).hidden=!list.length;$(box).innerHTML='';list.forEach(p=>{const b=document.createElement('button');b.innerHTML='<b>'+esc(p.name)+'</b><span class="mut">'+p.credits+' credits</span><span>'+esc(p.label)+'</span>';
+  b.onclick=()=>Paddle.Checkout.open({items:[{priceId:p.price_id,quantity:1}],customer:{email:c.email},customData:{user_id:c.user_id}});$(box).appendChild(b)})};
+ fill('plans','plansW',c.plans);fill('packs','packsW',c.packs)}
+
+async function admin(){const [u,k]=await Promise.all([api('/api/admin/users'),api('/api/admin/costs')]);
+ $('costs').textContent=k.reels+' reels, '+k.credits_charged+' credits charged. Generated '+k.generated_pictures+' pictures and '+k.generated_video_seconds+' s of video, costing about '+k.generation_usd+' USD'+(k.usd_complete?'.':' (some costs unknown).');
+ $('users').innerHTML='<table class="list"><tr><th>Email</th><th>Plan</th><th class="n">Credits</th><th class="n">Reels</th><th></th></tr>'+u.map(x=>'<tr><td>'+esc(x.email)+(x.verified?'':' <small>unconfirmed</small>')+'</td><td>'+esc(x.plan||'')+'</td><td class="n">'+x.credits+'</td><td class="n">'+x.reels+'</td><td class="n"><button type="button" class="ghost" data-grant="'+esc(x.email)+'">+ credits</button></td></tr>').join('')+'</table>'}
+$('delOpen').onclick=()=>{$('delBox').hidden=false;$('delE').value='';$('delGo').disabled=true;$('delM').textContent='';$('delE').focus()};
+$('delNo').onclick=()=>{$('delBox').hidden=true};
+$('delE').oninput=()=>{$('delGo').disabled=$('delE').value.trim().toLowerCase()!==me.email};
+$('delGo').onclick=async()=>{$('delGo').disabled=true;try{await post('/api/account/delete',{confirm:$('delE').value});$('delBox').hidden=true;await load();flash('Your account has been deleted. Thank you for trying EditGlow.')}catch(e){$('delM').textContent=e.message;$('delGo').disabled=false}};
+$('dg').onclick=async()=>{const em=$('de').value.trim().toLowerCase();if(!em)return;
+ if($('dg').dataset.armed!==em){$('dg').dataset.armed=em;$('dg').textContent='Click again to delete '+em;return}
+ $('dg').dataset.armed='';$('dg').textContent='Delete account';
+ try{const r=await post('/api/admin/delete-user',{email:em});$('dm').textContent='Deleted '+r.deleted+' ('+r.reels+' reels).';$('de').value='';load()}catch(e){$('dm').textContent=e.message}};
+$('de').oninput=()=>{$('dg').dataset.armed='';$('dg').textContent='Delete account'};
+$('cg').onclick=async()=>{try{const r=await post('/api/admin/cleanup',{});$('cm').textContent=r.off?'Clean-up is switched off.':r.skipped?'Skipped: '+r.skipped+'.':'Removed '+r.reels+' reels, '+r.library+' library items and '+r.other_files+' other files.'}catch(e){$('cm').textContent=e.message}};
+$('selfGo').onclick=async()=>{const n=parseInt($('selfN').value||'0');if(!n){$('selfN').focus();return}
+ try{const r=await post('/api/admin/grant',{email:me.email,credits:n,note:'admin top-up of own account'});$('selfM').textContent='You now have '+r.credits+' credits.';$('selfN').value='';load()}catch(e){$('selfM').textContent=e.message}};
+$('gg').onclick=async()=>{const em=$('ge').value.trim(),n=parseInt($('gc').value||'0');if(!em){$('ge').focus();return}if(!n){$('gc').focus();return}
+ $('gg').disabled=true;try{const r=await post('/api/admin/grant',{email:em,credits:n,note:$('gn').value});$('gm').textContent=(n>0?'Added '+n:'Took back '+(-n))+' credits. '+r.email+' now has '+r.credits+' credits.';$('gc').value='';load()}catch(e){$('gm').textContent=e.message}finally{$('gg').disabled=false}};
+$('users').onclick=e=>{const b=e.target.closest('[data-grant]');if(!b)return;$('ge').value=b.dataset.grant;$('gc').value='';$('gm').textContent='Type the credits for '+b.dataset.grant+', then Add credits.';$('gT').scrollIntoView({behavior:'smooth',block:'start'});$('gc').focus({preventScroll:true})};
+
+/* the frame: drop a take, preview it, watch it turn into a reel */
+let previewURL=null;
+function showVideo(src,local){const v=$('pv');v.hidden=false;$('drop').hidden=true;v.src=src;
+ if(local){v.pause();v.muted=false;v.volume=1;v.loop=false;v.controls=true}else{v.muted=false;v.loop=false;v.controls=true}}
+function chosen(){window.editglowSavedSelection=null;const f=$('vf').files[0];dur=0;resetDraft();$('drW').hidden=!(me&&me.ai&&f);
+ if(previewURL){URL.revokeObjectURL(previewURL);previewURL=null}
+ if(!f){$('pv').hidden=true;$('drop').hidden=false;$('fname').textContent='No video yet';$('swap').hidden=true;$('frame').classList.remove('live');requote();return}
+ previewURL=URL.createObjectURL(f);showVideo(previewURL,true);$('frame').classList.add('live');$('swap').hidden=false;$('fname').textContent=f.name;
+ const v=document.createElement('video');v.preload='metadata';v.onloadedmetadata=()=>{dur=v.duration||0;$('fname').textContent=f.name+', '+Math.round(dur)+' s';requote()};v.onerror=()=>{dur=60;requote()};v.src=previewURL}
+$('vf').onchange=chosen;$('swap').onclick=()=>$('vf').click();
+const dz=$('frameIn');
+['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();$('drop').classList.add('over')}));
+['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();$('drop').classList.remove('over')}));
+dz.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f&&f.type.startsWith('video/')){const d=new DataTransfer();d.items.add(f);$('vf').files=d.files;chosen()}});
+
+let qt=null;function requote(){clearTimeout(qt);qt=setTimeout(async()=>{const box=$('quote');if(!dur||!me){box.hidden=true;return}
+ try{const q=await post('/api/quote',{duration:dur,language:pick('language'),style_match:!!($('ru').value||$('rf').files.length),instructions:$('ins').value,auto_broll:pick('auto_broll'),hook:pick('hook')!=='off',cutout:pick('cutout')==='1'});
+  box.hidden=false;const short=q.total>q.credits;box.innerHTML='<b>This edit</b><table>'+q.lines.map(l=>'<tr><td>'+esc(l.label)+'</td><td class="n">'+l.credits+'</td></tr>').join('')+'<tr class="t"><td>Up to</td><td class="n">'+q.total+' credits</td></tr></table>'+(short?'<p class="err" style="margin:8px 0 0">You have '+q.credits+' credits. Add credits to run this edit.</p>':'');
+  $('go').disabled=short||!me.verified}catch(e){box.hidden=true}},250)}
+$('f').addEventListener('input',requote);$('f').addEventListener('change',requote);
+
+const STEP={queued:'Waiting for a free editor',fetching_reference:'Fetching the reference reel','fetching reference':'Fetching the reference reel','analysing reference':'Studying the reference look',editing:'Cutting, captioning and rendering',done:'Ready'};
+let curId=null;
+function working(on,txt){$('working').hidden=!on;if(txt)$('wkS').textContent=txt}
+function track(id){const go=$('go'),st=$('status'),dt=$('detail');curId=null;$('res').hidden=false;$('rev').hidden=true;st.className='';tab('create');
+ working(true,'Starting');
+ const t=setInterval(async()=>{let j;try{j=await api('/api/jobs/'+id)}catch(err){return}
+  const s=j.status;st.textContent='';$('wkS').textContent=j.progress||STEP[s]||s.replace('_',' ');$('cr').textContent=j.credits;
+  if(['expired','deleted'].includes(s)){clearInterval(t);go.disabled=false;working(false);dt.innerHTML='<p class="mut">This reel has been removed.</p>';return}
+  if(['reference_blocked','failed','interrupted'].includes(s)){clearInterval(t);go.disabled=false;working(false);dt.innerHTML='<p class="err">'+esc(j.error)+'</p><p class="mut">Your credits were returned.</p>';load()}
+  if(s==='done'){clearInterval(t);go.disabled=false;working(false);curId=id;const q=j.report,dc=q.director;
+   showVideo('/api/jobs/'+id+'/video',false);$('frame').classList.add('live');$('fname').textContent='Your reel, '+q.output.duration+' s';
+   dt.innerHTML='<p class="sum">'+(q.timing==='keep'?'Same length as your recording, '+q.output.duration+' s':q.source.duration.toFixed(1)+' s cut to '+q.output.duration+' s')+'</p>'
+   +'<p class="mut">'+(q.language?'Spoken language: '+esc(LN[q.language]||q.language)+'. ':'')+'Charged '+q.credits_charged+(q.credits_charged===1?' credit':' credits')+(q.credits_quoted>q.credits_charged?', the rest of the '+q.credits_quoted+' quoted was returned':'')+'.</p>'
+   +'<div class="acts"><a class="btn" href="/api/jobs/'+id+'/video" download>Download reel</a><button class="ghost" type="button" onclick="openEditor(\''+id+'\')">Edit by hand</button><a class="btn ghost" href="/api/jobs/'+id+'/export" download onclick="toast(\'Preparing your export. The download starts in a few seconds.\')">Export for CapCut</a><a class="btn ghost" href="/api/jobs/'+id+'/notes" download>Edit notes</a></div>'
+   +hookBlock(id,q)
+   +(dc&&dc.done?'<h3>What changed</h3><ul>'+dc.done.map(x=>'<li>'+esc(x)+'</li>').join('')+(dc.notes||[]).map(x=>'<li class="warn">'+esc(x)+'</li>').join('')+'</ul>':'')
+   +'<details class="more"><summary>Edit report</summary>'
+   +'<h3>Credits</h3><ul>'+q.charge_lines.map(l=>'<li>'+esc(l.label)+': '+l.credits+'</li>').join('')+'</ul>'
+   +((q.visuals_now||[]).length?'<h3>Visuals in this reel</h3><ol>'+q.visuals_now.map(v=>'<li>'+esc(v.type)+': '+esc(v.prompt||v.text||(v.screen?(SN[v.screen]||v.screen)+(v.title?' ('+v.title+')':''):'library item '+v.asset))+'</li>').join('')+'</ol>':'')
+   +((q.orders||[]).length?'<h3>Your spoken edits</h3><ul>'+q.orders.map(o=>'<li>'+o.at.toFixed(1)+' s, "'+esc(o.said)+'": '+esc(o.did)+(o.on&&o.on!=='your words'?' (on '+esc(o.on)+')':'')+'</li>').join('')+'</ul>':'')
+   +(q.removed.length?'<h3>Removed</h3><ul>'+q.removed.map(x=>'<li>'+esc(x.reason)+': "'+esc(x.text)+'"</li>').join('')+'</ul>':'')
+   +'<h3>Checks</h3><ul id="qaL">'+qaItems(q.qa)+'</ul>'
+   +((q.assets_needed||[]).length?'<h3>Visuals not made (not charged)</h3><ul>'+q.assets_needed.map(a=>'<li>'+esc(a.type)+': '+esc(a.prompt.slice(0,90))+'</li>').join('')+'</ul>':'')
+   +(q.warnings.length?'<h3>Notes</h3><ul>'+q.warnings.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul>':'')+'</details>';
+   if(q.qa&&q.qa.pending)qaPoll(id);
+   $('rev').hidden=false;$('revM').textContent='';$('capW').hidden=!me;$('capT').hidden=$('capCopy').hidden=true;$('capM').textContent='';$('capGo').textContent='Write my caption';
+   $('aiW').hidden=!(me&&me.ai);$('ideas').innerHTML='';$('askT').value='';load();$('res').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}},1500)}
+$('f').onsubmit=async e=>{e.preventDefault();const saved=window.editglowSavedSelection;if($('go').disabled)return;if(saved&&saved.owner!==me?.email){toast('Your account changed. Select the saved shoot again.');return}if(!$('vf').files[0]&&!saved){$('drop').classList.add('over');setTimeout(()=>$('drop').classList.remove('over'),900);return}
+ if(DR&&DR.status==='working'){$('drM').textContent='The AI is still listening. Your edit can start as soon as it finishes.';return}
+ if(pick('hook')==='pick'&&!document.querySelector('input[name=ht]:checked')){toast('Tick at least one hook, or choose Automatic.');return}
+ const go=$('go'),st=$('status');go.disabled=true;$('res').hidden=false;$('detail').innerHTML='';st.className='';$('capW').hidden=true;working(true,(saved||DR&&DR.id)?'Starting from your saved video':'Uploading your take');
+ const fd=new FormData($('f'));if(!fd.get('reference')||!fd.get('reference').name)fd.delete('reference');
+ fd.delete('ht');fd.set('hook_types',[...document.querySelectorAll('input[name=ht]:checked')].map(x=>x.value).join(','));
+ let editUrl='/api/jobs';
+ if(saved){fd.delete('video');fd.set('saved_request',window.editglowSavedRequest(saved,fd));editUrl='/api/saved-shoots/'+encodeURIComponent(saved.id)+'/jobs'}
+ if(DR&&DR.id&&DR.file===($('vf').files[0]||saved)){fd.delete('video');fd.append('draft',DR.id);fd.delete('saved_request');editUrl='/api/jobs';DR=null}
+ try{track((await api(editUrl,{method:'POST',body:fd})).id)}catch(err){working(false);st.textContent=err.message;st.className='err';go.disabled=false}};
+$('revGo').onclick=async()=>{const M=$('revM');if(!curId)return;M.className='mut';M.textContent='Working out the change...';
+ try{const r=await post('/api/jobs/'+curId+'/revise',{prompt:$('revT').value});
+  if(!r.changed){M.className='warn';M.textContent=(r.reply||'')+' '+(r.notes||[]).join(' ');return}
+  $('revT').value='';$('detail').innerHTML='<h3>Applying</h3><p class="mut">'+r.quote.total+' credits reserved</p><ul>'+r.done.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';track(r.id)}catch(e){M.className='err';M.textContent=e.message}};
+
+/* studio */
+async function studio(){const L=await api('/api/studio');
+ $('lib').innerHTML=L.length?'<div class="gallery">'+L.map(x=>{const f='/api/studio/'+x.id+'/file';
+  if(x.status==='failed')return '<div class="tile bad"><span class="no">'+x.id+'</span>'+esc(x.error||'This one failed. Your credits were returned.')+'</div>';
+  if(x.status!=='done')return '<div class="tile wait"><span class="no">'+x.id+'</span>Making it...<br><small>'+esc(x.prompt.slice(0,50))+'</small></div>';
+  return '<div class="tile"><span class="no">'+x.id+'</span>'+(x.kind==='image'?'<img src="'+f+'" alt="'+esc(x.prompt)+'" loading="lazy">':'<video src="'+f+'" muted loop playsinline autoplay></video>')
+   +'<div class="cap2">'+esc(x.prompt.slice(0,60))+'<br><a href="'+f+'" download>Download</a></div></div>'}).join('')+'</div>'
+  :'<div class="empty">Nothing here yet. Describe a picture above and it appears here.</div>';
+ if(L.some(x=>x.status==='working'))setTimeout(()=>{studio();load()},3000)}
+const sCost=()=>{const p=me&&me.pricing;if(!p)return;const k=pick('kind');$('ssW').hidden=k!=='video';$('sgo').textContent='Create, '+(k==='image'?p.image:p.video_per_second*Math.min(Math.max(parseInt($('ss').value||'3'),2),8))+' credits'};
+document.querySelectorAll('input[name=kind]').forEach(r=>r.addEventListener('change',sCost));
+document.querySelectorAll('input[name=hook]').forEach(r=>r.addEventListener('change',()=>{$('htW').hidden=pick('hook')!=='pick'}));$('ss').addEventListener('input',sCost);
+$('sgo').onclick=async()=>{const M=$('sm');M.textContent='';if(!$('sp').value.trim()){M.textContent='Describe what to make first.';$('sp').focus();return}
+ const fd=new FormData();fd.append('kind',pick('kind'));fd.append('prompt',$('sp').value);fd.append('seconds',$('ss').value||'3');if($('sr').files[0])fd.append('reference',$('sr').files[0]);
+ try{await api('/api/studio',{method:'POST',body:fd});$('sp').value='';$('sr').value='';studio();load()}catch(e){M.textContent=e.message}};
+
+
+/* ---- Filming Assistant: places and shot details ---- */
+let _bankLoaded=false;
+const BANK_VIEW={user:null,place:null,shot:null};
+function filmingInit(){if(_bankLoaded===me?.email)return;_bankLoaded=me?.email;bankLoad();carLoad()}
+let BANK_LOCS=[];
+function bankDisclosureBindings(){
+ const root=$('bankLocs');
+ root.querySelectorAll('[data-bank-place]').forEach(place=>place.addEventListener('toggle',()=>{
+  if(!place.isConnected)return;
+  if(place.open){
+   if(BANK_VIEW.place!==place.dataset.bankPlace)BANK_VIEW.shot=null;
+   BANK_VIEW.place=place.dataset.bankPlace;
+   root.querySelectorAll('[data-bank-place]').forEach(other=>{if(other!==place)other.open=false});
+  }else{
+   if(BANK_VIEW.place===place.dataset.bankPlace){BANK_VIEW.place=null;BANK_VIEW.shot=null}
+   place.querySelectorAll('[data-bank-shot]').forEach(shot=>shot.open=false);
+   place.querySelectorAll('video').forEach(video=>video.pause());
+  }
+ }));
+ root.querySelectorAll('[data-bank-shot]').forEach(shot=>shot.addEventListener('toggle',()=>{
+  if(!shot.isConnected)return;
+  if(shot.open){
+   BANK_VIEW.shot=shot.dataset.bankShot;
+   root.querySelectorAll('[data-bank-shot]').forEach(other=>{if(other!==shot)other.open=false});
+  }else{
+   if(BANK_VIEW.shot===shot.dataset.bankShot)BANK_VIEW.shot=null;
+   shot.querySelectorAll('video').forEach(video=>video.pause());
+  }
+ }));
+}
+async function bankLoad(){
+ $('bankErr').textContent='';const user=me?.email;let locs;
+ try{locs=await api('/api/bank/locations')}catch(e){if(me?.email===user)$('bankErr').textContent=e.message;return}
+ if(me?.email!==user)return;
+ if(BANK_VIEW.user!==user){BANK_VIEW.user=user;BANK_VIEW.place=null;BANK_VIEW.shot=null}
+ if(!locs.some(place=>place.id===BANK_VIEW.place)){BANK_VIEW.place=null;BANK_VIEW.shot=null}
+ if(!locs.some(place=>place.shots.some(shot=>shot.id===BANK_VIEW.shot)))BANK_VIEW.shot=null;
+ BANK_LOCS=locs;
+ $('bankLocs').innerHTML=locs.length?locs.map(bankLocHtml).join(''):'<p class="mut">No places yet. Add one above to plan its nine shots.</p>';
+ bankDisclosureBindings();
+ locs.forEach(place=>place.shots.forEach(shot=>{const button=document.getElementById('bu-'+shot.id);if(button)button.onclick=()=>$('bf-'+shot.id).click()}));
+ document.querySelectorAll('[data-bank-file]').forEach(input=>input.onchange=()=>bankUpload(input.dataset.bankFile,input));
+ document.querySelectorAll('[data-bank-retry]').forEach(button=>button.onclick=()=>bankRetry(button.dataset.bankRetry));
+ document.querySelectorAll('[data-bank-remove]').forEach(button=>button.onclick=()=>bankRemove(button.dataset.bankRemove));
+ document.querySelectorAll('[data-bank-rename]').forEach(button=>button.onclick=()=>bankRename(button.dataset.bankRename));
+ document.querySelectorAll('[data-bank-delete]').forEach(button=>button.onclick=()=>bankDeleteLoc(button.dataset.bankDelete));
+}
+function bankLocHtml(place){
+ const by={};place.shots.forEach(shot=>(by[shot.stage]=by[shot.stage]||[]).push(shot));
+ const stages=['problem','pursuit','payoff'].map(stage=>'<section class="bank-stage"><h4>'+esc(stage[0].toUpperCase()+stage.slice(1))+'</h4>'+(by[stage]||[]).map(bankShotHtml).join('')+'</section>').join('');
+ return '<details class="bank-loc bank-place" data-bank-place="'+esc(place.id)+'"'+(BANK_VIEW.place===place.id?' open':'')+'>'
+  +'<summary class="bank-place-summary"><span class="bank-place-name">'+esc(place.name)+'</span><span class="mut">'+esc(place.filled)+'/9 filmed</span></summary>'
+  +'<div class="bank-place-body"><div class="bank-place-actions"><button type="button" class="ghost" data-bank-rename="'+esc(place.id)+'">Rename</button><button type="button" class="ghost" data-bank-delete="'+esc(place.id)+'">Delete</button></div>'
+  +'<div class="bank-stages">'+stages+'</div></div></details>';
+}
+function bankShotHtml(shot){
+ const ins=shot.instructions||{},status=shot.status;
+ const badge=status==='accepted'?'<span class="pass">Accepted</span>':status==='rejected'?'<span class="fail">Needs another take</span>':status==='review'?'<span class="mut">Could not assess reliably</span>':'<span class="mut">Not filmed</span>';
+ const reason=shot.report&&shot.report.reason?'<p class="mut">'+esc(shot.report.reason)+'</p>':'';
+ const plan=ins.action?'<p>'+esc(ins.action)+'</p><p class="mut bank-shot-meta">'+esc(ins.camera||'')+' &middot; '+esc(ins.duration||'')+' &middot; '+esc(ins.lighting||'')+'</p>':'';
+ return '<details class="bank-shot bank-shot-detail" data-bank-shot="'+esc(shot.id)+'"'+(BANK_VIEW.shot===shot.id?' open':'')+'>'
+  +'<summary><strong>'+esc(shot.framing_label)+'</strong>'+badge+'</summary><div class="bank-shot-body">'+plan+reason
+  +(shot.has_clip?'<video src="/api/bank/shots/'+encodeURIComponent(shot.id)+'/file" controls playsinline preload="none"></video>'
+   +'<div class="bank-shot-actions"><button type="button" data-bank-retry="'+esc(shot.id)+'" class="ghost">Retry check</button><button type="button" data-bank-remove="'+esc(shot.id)+'" class="ghost">Remove</button><button type="button" id="bu-'+esc(shot.id)+'">Replace</button></div>'
+   :'<div class="bank-shot-actions"><button type="button" id="bu-'+esc(shot.id)+'">Upload clip</button></div>')
+  +'<input type="file" accept="video/*" hidden id="bf-'+esc(shot.id)+'" data-bank-file="'+esc(shot.id)+'"></div></details>';
+}
+async function bankUpload(sid,inp){const f=inp.files[0];if(!f)return;const fd=new FormData();fd.append('clip',f);
+ try{const r=await api('/api/bank/shots/'+sid+'/upload',{method:'POST',body:fd});
+  if(r&&r.replacement_feedback){$('bankErr').textContent='That replacement was not used ('+(r.replacement_feedback.reason||'did not pass the check')+'). Your previous accepted clip for this shot was kept.'}
+  else{$('bankErr').textContent=''}
+ }catch(e){$('bankErr').textContent=e.message}
+ inp.value='';bankLoad()}
+async function bankRetry(sid){try{await post('/api/bank/shots/'+sid+'/retry',{})}catch(e){}bankLoad()}
+async function bankRemove(sid){if(!confirm('Remove this clip?'))return;try{await api('/api/bank/shots/'+sid,{method:'DELETE'})}catch(e){}bankLoad()}
+async function bankRename(lid){const name=prompt('New name for this place?');if(!name)return;try{await post('/api/bank/locations/'+lid+'/rename',{name})}catch(e){}bankLoad()}
+async function bankDeleteLoc(lid){if(!confirm('Delete this place and every clip saved in it? This cannot be undone.'))return;
+ try{await api('/api/bank/locations/'+lid,{method:'DELETE'})}catch(e){}bankLoad()}
+$('bankAdd').onclick=async()=>{const name=$('bankNewName').value.trim();if(!name){$('bankErr').textContent='Give this place a name.';return}
+ $('bankErr').textContent='';try{await post('/api/bank/locations',{name,custom:true});$('bankNewName').value='';bankLoad()}catch(e){$('bankErr').textContent=e.message}};
+
+/* ---- Carousel Bank: named photo collections ---- */
+async function carLoad(){$('carErr').textContent='';let cs;try{cs=await api('/api/carousel/collections')}catch(e){$('carErr').textContent=e.message;return}
+ if(!cs.length){$('carColls').innerHTML='<p class="mut">No collections yet. Add one above.</p>';return}
+ let full;try{full=await Promise.all(cs.map(c=>api('/api/carousel/collections/'+c.id)))}catch(e){full=cs}
+ $('carColls').innerHTML=full.map(carCollHtml).join('');
+ document.querySelectorAll('[data-car-file]').forEach(inp=>inp.onchange=()=>carUpload(inp.dataset.carFile,inp));
+ document.querySelectorAll('[data-car-addbtn]').forEach(b=>b.onclick=()=>$('cf-'+b.dataset.carAddbtn).click());
+ document.querySelectorAll('[data-car-rm]').forEach(b=>b.onclick=()=>carRemovePhoto(b.dataset.carRm));
+ document.querySelectorAll('[data-car-rename]').forEach(b=>b.onclick=()=>carRename(b.dataset.carRename));
+ document.querySelectorAll('[data-car-delete]').forEach(b=>b.onclick=()=>carDelete(b.dataset.carDelete))}
+function carCollHtml(c){const photos=c.photos||[];
+ return '<div class="bank-loc"><div class="row" style="justify-content:space-between"><h3>'+esc(c.name)+' <small class="mut">'+(c.photo_count!=null?c.photo_count:photos.length)+' photo(s)</small></h3>'
+  +'<span><button type="button" class="ghost" data-car-rename="'+c.id+'">Rename</button> <button type="button" class="ghost" data-car-delete="'+c.id+'">Delete</button></span></div>'
+  +'<div class="libpick">'+photos.map(p=>'<div style="position:relative;aspect-ratio:9/16"><img src="'+p.url+'" style="width:100%;height:100%;object-fit:cover;border-radius:10px"><button type="button" class="ghost" data-car-rm="'+p.id+'" style="position:absolute;top:4px;right:4px;padding:2px 6px">&times;</button></div>').join('')
+  +'<button type="button" data-car-addbtn="'+c.id+'" style="aspect-ratio:9/16">+ Add photo</button></div>'
+  +'<input type="file" accept="image/png,image/jpeg,image/webp" hidden id="cf-'+c.id+'" data-car-file="'+c.id+'"></div>'}
+async function carUpload(cid,inp){const f=inp.files[0];if(!f)return;const fd=new FormData();fd.append('photo',f);
+ try{await api('/api/carousel/collections/'+cid+'/photos',{method:'POST',body:fd})}catch(e){$('carErr').textContent=e.message}
+ inp.value='';carLoad()}
+async function carRemovePhoto(pid){if(!confirm('Remove this photo?'))return;try{await api('/api/carousel/photos/'+pid,{method:'DELETE'})}catch(e){}carLoad()}
+async function carRename(cid){const name=prompt('New name for this collection?');if(!name)return;try{await post('/api/carousel/collections/'+cid+'/rename',{name})}catch(e){}carLoad()}
+async function carDelete(cid){if(!confirm('Delete this collection and every photo in it? This cannot be undone.'))return;
+ try{await api('/api/carousel/collections/'+cid,{method:'DELETE'})}catch(e){}carLoad()}
+$('carAdd').onclick=async()=>{const name=$('carNewName').value.trim();if(!name){$('carErr').textContent='Give this collection a name.';return}
+ $('carErr').textContent='';try{await post('/api/carousel/collections',{name});$('carNewName').value='';carLoad()}catch(e){$('carErr').textContent=e.message}};
+
+/* ---- Carousel creation: Single Photo / Split Photo slides from the Carousel Bank ---- */
+let CAR={projects:[],cur:null,photos:[],sel:[],crop:[[0.5,0.5],[0.5,0.5]],textColorSet:false,boxColorSet:false,editIndex:null};
+async function carouselsInit(){await carProjList();await carPhotosLoad();if(!CAR.cur&&CAR.projects.length)carProjPick(CAR.projects[0].id)}
+async function carProjList(){try{CAR.projects=await api('/api/carousels')}catch(e){$('carProjErr').textContent=e.message;return}
+ $('carPick').innerHTML='<option value="">Choose a carousel...</option>'+CAR.projects.map(p=>'<option value="'+p.id+'"'+(CAR.cur===p.id?' selected':'')+'>'+esc(p.name)+' ('+p.slide_count+' slide'+(p.slide_count===1?'':'s')+')</option>').join('')}
+async function carPhotosLoad(){let cs=[];try{cs=await api('/api/carousel/collections')}catch(e){}
+ let all=[];for(const c of cs){try{const full=await api('/api/carousel/collections/'+c.id);all=all.concat((full.photos||[]).map(p=>({...p,collection:c.name})))}catch(e){}}
+ CAR.photos=all;carPhotoPickDraw()}
+function carPhotoPickDraw(){$('carPhotoPick').innerHTML=CAR.photos.length?CAR.photos.map(p=>'<button type="button" data-p="'+p.id+'" title="'+esc(p.collection)+'" style="'+(CAR.sel.includes(p.id)?'outline:3px solid var(--cyan)':'')+'"><img src="'+p.url+'"></button>').join('')
+ :'<p class="mut" style="margin:8px 0 0">No photos yet. Add some in Filming Assistant &rarr; Carousel Bank.</p>'}
+$('carPhotoPick').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;const pid=b.dataset.p,max=pick('carLayout')==='split'?2:1;
+ const i=CAR.sel.indexOf(pid);if(i>=0)CAR.sel.splice(i,1);else{CAR.sel.push(pid);if(CAR.sel.length>max)CAR.sel.shift()}carPhotoPickDraw()});
+function carLayoutSync(){const split=pick('carLayout')==='split';const max=split?2:1;
+ while(CAR.sel.length>max)CAR.sel.shift();carPhotoPickDraw();
+ $('carPhotoHint').textContent=split?'Pick two photos (first = top, second = bottom):':'Pick a photo:';
+ $('carCropWhich0Lbl').textContent=split?'Top photo':'Photo';$('carCropWhich1Wrap').hidden=!split;
+ if(!split){document.querySelector('input[name=carCropWhich][value="0"]').checked=true;carCropLoadSlider()}}
+document.querySelectorAll('input[name=carLayout]').forEach(r=>r.addEventListener('change',carLayoutSync));
+function carCropLoadSlider(){const i=+pick('carCropWhich');const c=CAR.crop[i]||[0.5,0.5];$('carCropX').value=c[0];$('carCropY').value=c[1]}
+document.querySelectorAll('input[name=carCropWhich]').forEach(r=>r.addEventListener('change',carCropLoadSlider));
+function carCropStore(){const i=+pick('carCropWhich');CAR.crop[i]=[parseFloat($('carCropX').value),parseFloat($('carCropY').value)]}
+$('carCropX').addEventListener('input',carCropStore);$('carCropY').addEventListener('input',carCropStore);
+$('carTextColor').addEventListener('input',()=>{CAR.textColorSet=true});
+$('carBoxColor').addEventListener('input',()=>{CAR.boxColorSet=true});
+$('carColorReset').onclick=()=>{CAR.textColorSet=false;CAR.boxColorSet=false;$('carTextColor').value='#ffffff';$('carBoxColor').value='#111111'};
+$('carText').addEventListener('input',()=>{const n=$('carText').value.length;$('carTextCount').textContent=n+'/140'+(n>140?' -- too long, shorten it':'')});
+function curSlideDraft(){const layout=pick('carLayout');const n=layout==='split'?2:1;
+ return {layout,photos:CAR.sel.slice(0,n),text:$('carText').value.trim(),text_pos:pick('carTextPos'),crop:CAR.crop.slice(0,n),
+        text_color:CAR.textColorSet?$('carTextColor').value:null,box_color:CAR.boxColorSet?$('carBoxColor').value:null,
+        text_scale:parseFloat($('carTextScale').value)}}
+function carFormReset(){CAR.editIndex=null;CAR.sel=[];CAR.crop=[[0.5,0.5],[0.5,0.5]];CAR.textColorSet=false;CAR.boxColorSet=false;
+ $('carText').value='';$('carTextCount').textContent='';$('carTextScale').value=1;$('carTextColor').value='#ffffff';$('carBoxColor').value='#111111';
+ $('carPreviewImg').hidden=true;$('carFormTitle').textContent='Add a slide';$('carSlideAdd').textContent='Add slide';$('carFormCancel').hidden=true;
+ document.querySelector('input[name=carLayout][value="single"]').checked=true;carLayoutSync();carPhotoPickDraw()}
+function carFormLoad(sl,k){CAR.editIndex=k;CAR.sel=(sl.photos||[]).slice();
+ CAR.crop=[sl.crop&&sl.crop[0]?sl.crop[0]:[0.5,0.5],sl.crop&&sl.crop[1]?sl.crop[1]:[0.5,0.5]];
+ CAR.textColorSet=!!sl.text_color;CAR.boxColorSet=!!sl.box_color;
+ document.querySelector('input[name=carLayout][value="'+(sl.layout||'single')+'"]').checked=true;
+ document.querySelector('input[name=carTextPos][value="'+(sl.text_pos||'bottom')+'"]').checked=true;
+ $('carText').value=sl.text||'';$('carTextCount').textContent=(sl.text||'').length+'/140';
+ $('carTextScale').value=sl.text_scale||1;$('carTextColor').value=sl.text_color||'#ffffff';$('carBoxColor').value=sl.box_color||'#111111';
+ carLayoutSync();document.querySelector('input[name=carCropWhich][value="0"]').checked=true;carCropLoadSlider();
+ $('carFormTitle').textContent='Edit slide '+(k+1);$('carSlideAdd').textContent='Save changes';$('carFormCancel').hidden=false;
+ window.scrollTo({top:$('carFormTitle').getBoundingClientRect().top+window.scrollY-20,behavior:'smooth'})}
+$('carFormCancel').onclick=carFormReset;
+$('carPreviewGo').onclick=async()=>{const sl=curSlideDraft();if(!sl.photos.length&&!sl.text){$('carSlideM').textContent='Pick a photo or add some text first.';return}
+ if(!CAR.cur){$('carSlideM').textContent='Choose or create a carousel first.';return}
+ $('carSlideM').textContent='Rendering preview...';
+ try{const r=await fetch('/api/carousels/'+CAR.cur+'/preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slide:sl}),credentials:'same-origin'});
+  if(!r.ok)throw new Error((await r.json().catch(()=>({detail:'Could not render that.'}))).detail);
+  const blob=await r.blob();$('carPreviewImg').src=URL.createObjectURL(blob);$('carPreviewImg').hidden=false;$('carSlideM').textContent=''}
+ catch(e){$('carSlideM').textContent=e.message}};
+$('carSlideAdd').onclick=async()=>{const sl=curSlideDraft();if(!sl.photos.length&&!sl.text){$('carSlideM').textContent='Pick a photo or add some text first.';return}
+ if(!CAR.cur){$('carSlideM').textContent='Choose or create a carousel first.';return}
+ $('carSlideM').textContent='Saving...';
+ try{
+  if(CAR.editIndex===null){const slides=(CAR._slides||[]).concat([sl]);await api('/api/carousels/'+CAR.cur,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({slides})})}
+  else{await api('/api/carousels/'+CAR.cur+'/slides/'+CAR.editIndex,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({slide:sl})})}
+  $('carSlideM').textContent='';carFormReset();await carProjOpen(CAR.cur);await carProjList()}
+ catch(e){$('carSlideM').textContent=e.message}};
+async function carProjOpen(cid){let c;try{c=await api('/api/carousels/'+cid)}catch(e){$('carProjErr').textContent=e.message;return}
+ CAR.cur=cid;CAR._slides=c.slides;$('carEditBox').hidden=false;$('carProjName').textContent=c.name;
+ $('carProjExport').href='/api/carousels/'+cid+'/export';
+ if(CAR.editIndex!==null&&CAR.editIndex>=c.slides.length)carFormReset();
+ if(!c.slides.length){$('carSlides').innerHTML='<div class="empty">No slides yet. Add one below.</div>';return}
+ $('carSlides').innerHTML='<p class="mut">Rendering thumbnails...</p>';
+ const thumbs=await Promise.all(c.slides.map(sl=>fetch('/api/carousels/'+cid+'/preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slide:sl}),credentials:'same-origin'})
+  .then(r=>r.ok?r.blob():null).then(b=>b?URL.createObjectURL(b):null).catch(()=>null)));
+ $('carSlides').innerHTML=c.slides.map((sl,k)=>'<div class="vitem" data-k="'+k+'">'+(thumbs[k]?'<div class="vthumb"><img src="'+thumbs[k]+'"></div>':'<div class="vthumb" style="color:var(--mut);font-weight:600">no preview</div>')
+  +'<div class="vmeta"><p>'+(sl.layout==='split'?'Split Photo':'Single Photo')+(sl.text?': '+esc(sl.text.slice(0,30)):'')+'</p><div class="vctl">'
+  +'<button class="ghost" type="button" data-caredit="'+k+'">Edit</button><button class="ghost" type="button" data-cardup="'+k+'">Duplicate</button>'
+  +'<button class="ghost" type="button" data-carup="'+k+'">Up</button><button class="ghost" type="button" data-cardown="'+k+'">Down</button>'
+  +'<button class="ghost" type="button" data-carrm="'+k+'">Remove</button></div></div></div>').join('')}
+$('carSlides').addEventListener('click',async e=>{const t=e.target;let k;
+ if((k=t.dataset.caredit)!==undefined){carFormLoad(CAR._slides[+k],+k);return}
+ if((k=t.dataset.cardup)!==undefined){$('carSlideM').textContent='Duplicating...';
+  try{await api('/api/carousels/'+CAR.cur+'/slides/'+k+'/duplicate',{method:'POST'});$('carSlideM').textContent='';await carProjOpen(CAR.cur);await carProjList()}
+  catch(e){$('carSlideM').textContent=e.message}return}
+ if((k=t.dataset.carrm)!==undefined)CAR._slides.splice(+k,1);
+ else if((k=t.dataset.carup)!==undefined&&+k>0){const a=CAR._slides;[a[+k-1],a[+k]]=[a[+k],a[+k-1]]}
+ else if((k=t.dataset.cardown)!==undefined&&+k<CAR._slides.length-1){const a=CAR._slides;[a[+k],a[+k+1]]=[a[+k+1],a[+k]]}
+ else return;
+ try{await fetch('/api/carousels/'+CAR.cur,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({slides:CAR._slides}),credentials:'same-origin'})}catch(e){}
+ carProjOpen(CAR.cur);carProjList()});
+function carProjPick(cid){$('carPick').value=cid;carFormReset();carProjOpen(cid)}
+$('carPick').addEventListener('change',()=>{const v=$('carPick').value;carFormReset();if(v)carProjOpen(v);else{CAR.cur=null;$('carEditBox').hidden=true}});
+$('carNew').onclick=async()=>{const name=prompt('Name this carousel:','Untitled carousel');if(name===null)return;
+ try{const c=await post('/api/carousels',{name:name.trim()||'Untitled carousel'});await carProjList();carProjPick(c.id)}catch(e){$('carProjErr').textContent=e.message}};
+$('carProjRename').onclick=async()=>{if(!CAR.cur)return;const name=prompt('New name for this carousel?');if(!name)return;
+ try{await fetch('/api/carousels/'+CAR.cur,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name}),credentials:'same-origin'})}catch(e){}
+ await carProjList();carProjPick(CAR.cur)};
+$('carProjDelete').onclick=async()=>{if(!CAR.cur||!confirm('Delete this carousel? This cannot be undone.'))return;
+ try{await api('/api/carousels/'+CAR.cur,{method:'DELETE'})}catch(e){}CAR.cur=null;$('carEditBox').hidden=true;await carProjList()};
+
+/* ---- Split Screen: two clips, text and music, rendered to one MP4 ---- */
+let SS={projects:[],cur:null,state:null,status:null,pickFor:null};
+async function splitscreenInit(){await ssProjList();if(!SS.cur&&SS.projects.length)ssProjPick(SS.projects[0].id)}
+async function ssProjList(){try{SS.projects=await api('/api/splitscreen')}catch(e){$('ssProjErr').textContent=e.message;return}
+ $('ssPick').innerHTML='<option value="">Choose a Split Screen...</option>'+SS.projects.map(p=>'<option value="'+p.id+'"'+(SS.cur===p.id?' selected':'')+'>'+esc(p.name)+' ('+p.status+')</option>').join('')}
+function ssProjPick(sid){$('ssPick').value=sid;ssProjOpen(sid)}
+$('ssPick').addEventListener('change',()=>{const v=$('ssPick').value;if(v)ssProjOpen(v);else{SS.cur=null;$('ssEditBox').hidden=true}});
+$('ssNew').onclick=async()=>{const name=prompt('Name this Split Screen:','Untitled split screen');if(name===null)return;
+ try{const p=await post('/api/splitscreen',{name:name.trim()||'Untitled split screen'});await ssProjList();ssProjPick(p.id)}catch(e){$('ssProjErr').textContent=e.message}};
+$('ssProjRename').onclick=async()=>{if(!SS.cur)return;const name=prompt('New name?');if(!name)return;try{await ssPut({name})}catch(e){}await ssProjList();ssProjPick(SS.cur)};
+$('ssProjDelete').onclick=async()=>{if(!SS.cur||!confirm('Delete this Split Screen? This cannot be undone.'))return;
+ try{await api('/api/splitscreen/'+SS.cur,{method:'DELETE'})}catch(e){}SS.cur=null;$('ssEditBox').hidden=true;await ssProjList()};
+async function ssProjOpen(sid){let p;try{p=await api('/api/splitscreen/'+sid)}catch(e){$('ssProjErr').textContent=e.message;return}
+ SS.cur=sid;SS.state=p.state;SS.status=p.status;SS.error=p.error;$('ssEditBox').hidden=false;$('ssProjName').textContent=p.name;ssDraw();
+ if(p.status==='queued'||p.status==='rendering')ssPoll(sid)}
+function ssClipLabel(ref){if(!ref)return null;return ref.bank_shot?'B-roll Bank clip':'Studio clip'}
+function ssSlotHtml(side){const ref=SS.state[side];if(!ref)return '<p class="mut" style="margin:0">No clip chosen.</p>';
+ const src=ref.bank_shot?'/api/bank/shots/'+ref.bank_shot+'/file':'/api/studio/'+ref.asset+'/file';
+ return '<video src="'+src+'" muted controls preload="metadata" style="max-width:220px;border-radius:8px;display:block"></video><p class="mut" style="margin:4px 0 0">'+ssClipLabel(ref)+'</p>'}
+function ssDraw(){$('ssTopSlot').innerHTML=ssSlotHtml('top');$('ssBottomSlot').innerHTML=ssSlotHtml('bottom');
+ $('ssSwap').checked=!!SS.state.swap;$('ssText').value=SS.state.text||'';$('ssDuration').value=SS.state.duration||'';
+ const m=SS.state.music||{};$('ssBed').checked=!!m.bed;$('ssBedLbl').textContent=m.bed?'On':'Off';
+ const er=document.querySelector('input[name=ssEnergy][value="'+(m.energy||'calm')+'"]');if(er)er.checked=true;
+ $('ssLevel').value=m.level_db??-24;$('ssStart').value=m.start??0;$('ssFadeIn').value=m.fade_in??0;$('ssFadeOut').value=m.fade_out??0.8;
+ ssTrackBox();ssPairsDraw();ssRenderResult()}
+function ssPairsDraw(){const pairs=SS.state.pairs||[];
+ $('ssSinglePairBox').style.display=pairs.length?'none':'';
+ $('ssDurationBox').style.display=pairs.length?'none':'';
+ $('ssPairsHint').textContent=pairs.length
+  ?'This project renders the sequence below, pair by pair, in order -- not the single top/bottom clips above. Caption and music still apply once, to the whole render.'
+  :'Add a pair to build a multi-clip sequence instead of a single top/bottom pair.';
+ $('ssPairsList').innerHTML=pairs.map((p,i)=>ssPairRowHtml(p,i)).join('')}
+function ssPairSlotHtml(ref){if(!ref)return '<p class="mut" style="margin:0;font-size:13px">No clip chosen.</p>';
+ const src=ref.bank_shot?'/api/bank/shots/'+ref.bank_shot+'/file':'/api/studio/'+ref.asset+'/file';
+ return '<video src="'+src+'" muted preload="metadata" style="max-width:140px;border-radius:6px;display:block"></video>'}
+function ssPairRowHtml(p,i){
+ return '<div class="surface" style="margin-bottom:10px;padding:10px">'
+  +'<div class="row" style="justify-content:space-between;align-items:center"><b>Pair '+(i+1)+'</b>'
+  +'<span><button type="button" class="ghost" data-pair-up="'+i+'">Move up</button> <button type="button" class="ghost" data-pair-down="'+i+'">Move down</button> <button type="button" class="ghost" data-pair-remove="'+i+'">Remove</button></span></div>'
+  +'<div class="row" style="align-items:flex-start;gap:12px;margin-top:8px">'
+  +'<div style="flex:1">'+ssPairSlotHtml(p.top)+'<button type="button" class="ghost" data-pair-pick="'+i+'" data-pair-side="top" style="margin-top:4px">Choose top</button> '
+  +'<button type="button" class="ghost" data-pair-crop="'+i+'" data-pair-side="top"'+(p.top?'':' disabled')+'>Crop</button></div>'
+  +'<div style="flex:1">'+ssPairSlotHtml(p.bottom)+'<button type="button" class="ghost" data-pair-pick="'+i+'" data-pair-side="bottom" style="margin-top:4px">Choose bottom</button> '
+  +'<button type="button" class="ghost" data-pair-crop="'+i+'" data-pair-side="bottom"'+(p.bottom?'':' disabled')+'>Crop</button></div></div>'
+  +'<div class="row" style="margin-top:8px;align-items:center;gap:14px">'
+  +'<label style="display:inline-flex;align-items:center;gap:6px"><input type="checkbox" data-pair-swap="'+i+'"'+(p.swap?' checked':'')+'><span>Swap</span></label>'
+  +'<label style="display:inline-flex;align-items:center;gap:6px">Length (s)<input type="number" min="1" max="30" step="1" data-pair-duration="'+i+'" value="'+(p.duration??'')+'" style="width:70px"></label>'
+  +'</div></div>'}
+$('ssPairAdd').onclick=async()=>{try{const r=await post('/api/splitscreen/'+SS.cur+'/pairs',{});SS.state=r.state;SS.status=r.status;ssPairsDraw()}catch(e){toast(e.message)}};
+async function ssPairPatch(i,fields){const pairs=(SS.state.pairs||[]).map(p=>({...p}));if(!pairs[i])return;
+ Object.assign(pairs[i],fields);
+ try{const r=await ssPut({pairs});ssPairsDraw()}catch(e){toast(e.message);ssPairsDraw()}}
+async function ssPairMove(i,dir){const pairs=SS.state.pairs||[];const j=i+dir;if(j<0||j>=pairs.length)return;
+ const order=pairs.map((_,k)=>k);const t=order[i];order[i]=order[j];order[j]=t;
+ try{const r=await post('/api/splitscreen/'+SS.cur+'/pairs/reorder',{order});SS.state=r.state;SS.status=r.status;ssPairsDraw()}catch(e){toast(e.message)}}
+async function ssPairRemove(i){try{const r=await api('/api/splitscreen/'+SS.cur+'/pairs/'+i,{method:'DELETE'});SS.state=r.state;SS.status=r.status;ssPairsDraw()}catch(e){toast(e.message)}}
+$('ssPairsList').addEventListener('click',e=>{
+ const pick=e.target.closest('[data-pair-pick]');if(pick){ssOpenPicker({pair:+pick.dataset.pairPick,side:pick.dataset.pairSide});return}
+ const crop=e.target.closest('[data-pair-crop]');if(crop){if(!crop.disabled)ssOpenCrop(+crop.dataset.pairCrop,crop.dataset.pairSide);return}
+ const up=e.target.closest('[data-pair-up]');if(up){ssPairMove(+up.dataset.pairUp,-1);return}
+ const down=e.target.closest('[data-pair-down]');if(down){ssPairMove(+down.dataset.pairDown,1);return}
+ const rem=e.target.closest('[data-pair-remove]');if(rem){ssPairRemove(+rem.dataset.pairRemove);return}});
+$('ssPairsList').addEventListener('change',e=>{
+ const sw=e.target.closest('[data-pair-swap]');if(sw){ssPairPatch(+sw.dataset.pairSwap,{swap:sw.checked});return}
+ const du=e.target.closest('[data-pair-duration]');if(du){ssPairPatch(+du.dataset.pairDuration,{duration:du.value?parseFloat(du.value):null});return}});
+function ssOpenCrop(i,side){const pairs=SS.state.pairs||[];const p=pairs[i];if(!p)return;
+ SS.cropFor={pair:i,side};const c=(side==='top'?p.crop_top:p.crop_bottom)||{cx:0.5,cy:0.5,zoom:1};
+ $('ssCropZoom').value=c.zoom??1;$('ssCropX').value=c.cx??0.5;$('ssCropY').value=c.cy??0.5;
+ $('ssCropLabel').textContent='Pair '+(i+1)+' -- '+side+' clip';$('ssCropBox').hidden=false}
+$('ssCropSave').onclick=async()=>{if(!SS.cropFor)return;const {pair,side}=SS.cropFor;
+ const crop={cx:parseFloat($('ssCropX').value),cy:parseFloat($('ssCropY').value),zoom:parseFloat($('ssCropZoom').value)};
+ await ssPairPatch(pair,{['crop_'+side]:crop});$('ssCropBox').hidden=true;SS.cropFor=null};
+$('ssCropReset').onclick=()=>{$('ssCropZoom').value=1;$('ssCropX').value=0.5;$('ssCropY').value=0.5};
+$('ssCropCancel').onclick=()=>{$('ssCropBox').hidden=true;SS.cropFor=null};
+function ssTrackBox(){const box=$('ssTrackArea'),m=SS.state.music||{};
+ if(m.has_track)box.innerHTML='<audio controls src="/api/splitscreen/'+SS.cur+'/music" style="width:100%;max-width:320px;display:block"></audio>'
+  +'<div class="row" style="margin-top:6px;align-items:center"><input type="file" id="ssTrackFile" accept="audio/*,video/*" style="flex:1 1 180px"><button class="ghost" type="button" id="ssTrackReplace" style="flex:0 0 auto">Replace</button><button class="ghost" type="button" id="ssTrackRemove" style="flex:0 0 auto">Remove</button></div>'
+  +'<p class="mut" id="ssTrackM" style="margin:4px 0 0"></p>';
+ else box.innerHTML='<div class="row" style="align-items:center"><input type="file" id="ssTrackFile" accept="audio/*,video/*" style="flex:1 1 180px"><button class="ghost" type="button" id="ssTrackReplace" style="flex:0 0 auto">Upload track</button></div>'
+  +'<p class="mut" id="ssTrackM" style="margin:4px 0 0">No track uploaded. We’ll use the bed above instead, if it’s on.</p>';
+ $('ssTrackReplace').onclick=ssTrackUpload;if(m.has_track)$('ssTrackRemove').onclick=ssTrackRemove}
+async function ssTrackUpload(){const f=$('ssTrackFile').files[0];if(!f){$('ssTrackM').textContent='Choose a file first.';return}
+ const fd=new FormData();fd.append('track',f);fd.append('start',$('ssStart').value||0);fd.append('level_db',$('ssLevel').value??-24);
+ fd.append('fade_in',$('ssFadeIn').value||0);fd.append('fade_out',$('ssFadeOut').value??0.8);fd.append('duck','1');
+ $('ssTrackM').textContent='Uploading...';
+ try{const r=await api('/api/splitscreen/'+SS.cur+'/music',{method:'POST',body:fd});SS.state=r.state;SS.status=r.status;ssDraw()}
+ catch(e){$('ssTrackM').textContent=e.message}}
+async function ssTrackRemove(){try{const r=await api('/api/splitscreen/'+SS.cur+'/music',{method:'DELETE'});SS.state=r.state;SS.status=r.status;ssDraw()}catch(e){toast(e.message)}}
+async function ssPut(partial){const r=await api('/api/splitscreen/'+SS.cur,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(partial)});
+ SS.state=r.state;SS.status=r.status;return r}
+$('ssSwap').addEventListener('change',()=>ssPut({swap:$('ssSwap').checked}).catch(e=>toast(e.message)));
+$('ssText').addEventListener('change',()=>ssPut({text:$('ssText').value}).catch(e=>toast(e.message)));
+$('ssDuration').addEventListener('change',()=>ssPut({duration:$('ssDuration').value?parseFloat($('ssDuration').value):null}).catch(e=>toast(e.message)));
+function ssMusicBody(){return {bed:$('ssBed').checked,energy:pick('ssEnergy'),level_db:parseFloat($('ssLevel').value),start:parseFloat($('ssStart').value),
+ fade_in:parseFloat($('ssFadeIn').value),fade_out:parseFloat($('ssFadeOut').value)}}
+['ssBed'].forEach(id=>$(id).addEventListener('change',()=>{$('ssBedLbl').textContent=$('ssBed').checked?'On':'Off';ssPut({music:ssMusicBody()}).catch(e=>toast(e.message))}));
+document.querySelectorAll('input[name=ssEnergy]').forEach(r=>r.addEventListener('change',()=>ssPut({music:ssMusicBody()}).catch(e=>toast(e.message))));
+['ssLevel','ssStart','ssFadeIn','ssFadeOut'].forEach(id=>$(id).addEventListener('change',()=>ssPut({music:ssMusicBody()}).catch(e=>toast(e.message))));
+function ssOpenPicker(target){SS.pickFor=target;$('ssPickBox').hidden=false;
+ $('ssPickLabel').textContent=typeof target==='string'?('Choose the '+target+' clip:'):('Choose the '+target.side+' clip for pair '+(target.pair+1)+':');
+ ssPickDraw()}
+$('ssTopPick').onclick=()=>ssOpenPicker('top');$('ssBottomPick').onclick=()=>ssOpenPicker('bottom');
+$('ssPickCancel').onclick=()=>{$('ssPickBox').hidden=true;SS.pickFor=null};
+async function ssPickDraw(){let bank=[],studio=[];try{bank=await api('/api/bank/shots?status=accepted')}catch(e){}try{studio=await api('/api/studio')}catch(e){}
+ studio=studio.filter(x=>x.status==='done'&&x.kind==='video');
+ $('ssPickGrid').innerHTML=bank.map(x=>'<button type="button" data-bank="'+x.id+'" title="'+esc(x.location_name)+', '+esc(x.stage_label)+', '+esc(x.framing_label)+'"><video src="/api/bank/shots/'+x.id+'/file" muted></video></button>').join('')
+  +studio.map(x=>'<button type="button" data-asset="'+x.id+'" title="'+esc(x.prompt||'')+'"><video src="/api/studio/'+x.id+'/file" muted></video></button>').join('')
+  ||'<p class="mut" style="margin:8px 0 0">No accepted B-roll Bank clips or finished Studio videos yet.</p>'}
+async function ssApplyPick(ref){if(typeof SS.pickFor==='string')await ssPut({[SS.pickFor]:ref});
+ else await ssPairPatch(SS.pickFor.pair,{[SS.pickFor.side]:ref})}
+$('ssPickGrid').addEventListener('click',async e=>{const b=e.target.closest('button[data-bank],button[data-asset]');if(!b||!SS.pickFor)return;
+ const ref=b.dataset.bank?{bank_shot:b.dataset.bank}:{asset:+b.dataset.asset};
+ try{await ssApplyPick(ref);$('ssPickBox').hidden=true;SS.pickFor=null;ssDraw()}catch(e){toast(e.message)}});
+$('ssUploadGo').onclick=async()=>{const f=$('ssUploadFile').files[0];if(!f||!SS.pickFor){$('ssUploadM').textContent='Choose a clip first.';return}
+ const fd=new FormData();fd.append('file',f);$('ssUploadM').textContent='Uploading...';
+ try{const r=await api('/api/studio/upload',{method:'POST',body:fd});await ssApplyPick({asset:r.id});
+  $('ssUploadFile').value='';$('ssUploadM').textContent='';$('ssPickBox').hidden=true;SS.pickFor=null;ssDraw()}
+ catch(e){$('ssUploadM').textContent=e.message}};
+function ssRenderResult(){const box=$('ssResult');
+ if(SS.status==='done')box.innerHTML='<video src="/api/splitscreen/'+SS.cur+'/file?t='+Date.now()+'" controls preload="metadata" style="max-width:260px;border-radius:8px;display:block"></video>'
+  +'<p style="margin-top:8px"><a class="btn ghost" href="/api/splitscreen/'+SS.cur+'/file" download>Download MP4</a></p>';
+ else if(SS.status==='failed')box.innerHTML='<p class="err">'+esc(SS.error||'The last render failed. Try again.')+'</p>';
+ else box.innerHTML='';
+ const busy=SS.status==='queued'||SS.status==='rendering';$('ssRenderGo').disabled=busy;
+ $('ssRenderM').textContent=SS.status==='queued'?'Queued...':SS.status==='rendering'?'Rendering...':''}
+function ssPoll(sid,n=0){setTimeout(async()=>{if(SS.cur!==sid||n>200)return;let p;try{p=await api('/api/splitscreen/'+sid)}catch(e){return}
+ if(SS.cur!==sid)return;SS.state=p.state;SS.status=p.status;SS.error=p.error;ssRenderResult();
+ if(p.status==='queued'||p.status==='rendering')ssPoll(sid,n+1);else ssProjList()},1500)}
+$('ssRenderGo').onclick=async()=>{if(!SS.cur)return;const sid=SS.cur;$('ssRenderGo').disabled=true;$('ssRenderM').textContent='Queuing...';
+ try{const r=await post('/api/splitscreen/'+sid+'/render',{});SS.state=r.state;SS.status=r.status;SS.error=r.error;ssRenderResult();ssPoll(sid)}
+ catch(e){$('ssRenderM').textContent=e.message;$('ssRenderGo').disabled=false}};
+
+/* ---- hook choices on a finished reel ---- */
+const HK={curiosity:'Opens a question',number:'Specific number',mistake:'Points out a mistake',callout:'Speaks to the viewer',contrarian:'Challenges a belief',story:'Story',statement:'Strong statement'};
+const HN={verbal:'Verbal hook',title:'Title hook',interrupt:'Pattern interrupt',rehook:'Rehook'};
+function hookUsed(h){if(!h||!h.types)return '';const t=h.types.map(k=>{let x=HN[k]||k;
+  if(k==='title'&&h.title_from!=='banner'&&h.extras&&h.extras.title)x+=': <q>'+esc(h.extras.title)+'</q>';
+  if(k==='title'&&h.title_from==='banner')x+=' (your title banner)';
+  if(k==='rehook'&&h.rehook)x+=' at '+Math.floor(h.rehook_at/60)+':'+String(Math.floor(h.rehook_at%60)).padStart(2,'0')+': <q>'+esc(h.rehook.text)+'</q>';
+  if(k==='interrupt'&&h.interrupt_at!=null)x+=' at 0:'+String(Math.round(h.interrupt_at)).padStart(2,'0');return '<li>'+x+'</li>'});
+ return t.length?'<p class="mut" style="margin:8px 0 4px">Hooks in this reel:</p><ul class="hku">'+t.join('')+'</ul>':''}
+function hookBlock(id,q){const h=q.hook,price=(me&&me.pricing&&me.pricing.revision)||1;
+ if(!h)return '<div class="hooks"><h3>Hooks</h3><p class="mut">This reel was made with hooks off. Add about two hooks chosen for this recording.</p><button type="button" onclick="hookGo(\''+id+'\',null,this)">Add hooks, '+price+(price===1?' credit':' credits')+'</button></div>';
+ if(!h.candidates.length||!(h.types||[]).includes('verbal'))return '<div class="hooks"><h3>Hooks</h3>'+hookUsed(h)+(h.candidates.length?'':'<p class="mut">No line in this recording works as an opening on its own. Try recording a short, punchy first sentence.</p>')+'</div>';
+ const made=q.hook_made||{},others=h.candidates.map((c,i)=>i).filter(i=>i!==h.pick&&!made[i]);
+ return '<div class="hooks"><h3>Hooks and openings</h3>'+hookUsed(h)+'<p class="mut">'+(h.mode==='teaser'?'This reel opens with a teaser: the chosen line plays first, then the reel starts.':h.mode==='front'?'Your strongest line already opens the reel; it is now written big on screen.':'')+' To test openings, post each version on a different day and compare how many people watched past 3 seconds.</p>'
+  +h.candidates.map((c,i)=>'<div class="hk"><div><q>'+esc(c.text)+'</q><small>'+esc(HK[c.type]||c.type)+(c.why?', '+esc(c.why):'')+'</small></div>'
+   +(i===h.pick&&h.used?'<span class="used">In this version</span>':made[i]?'<button class="ghost" type="button" onclick="track(\''+made[i]+'\')">Open that version</button>':'<button class="ghost" type="button" onclick="hookGo(\''+id+'\','+i+',this)">Make this version, '+price+(price===1?' credit':' credits')+'</button>')+'</div>').join('')
+  +(others.length>1?'<button type="button" style="margin-top:12px" onclick="hookAll(\''+id+'\',['+others.join(',')+'],this)">Make all '+others.length+' other versions, '+others.length*price+' credits</button>':'')+'</div>'}
+async function hookGo(id,pick,btn){if(btn)btn.disabled=true;try{const r=await post('/api/jobs/'+id+'/hook',pick===null?{}:{pick});toast(r.existing?'You already have that version, opening it.':'Making the new opening. Your current version is kept.');track(r.id);return r}catch(e){toast(e.message);if(btn)btn.disabled=false}}
+async function hookAll(id,picks,btn){btn.disabled=true;let last=null;for(const p of picks){try{last=await post('/api/jobs/'+id+'/hook',{pick:p})}catch(e){toast(e.message);break}}
+ if(last){toast('Making '+picks.length+' versions. They appear in My reels as they finish.');track(last.id)}}
+
+/* ---- checks run after the reel is shown ---- */
+const qaItems=qa=>qa&&qa.pending?'<li class="mut">Running the checks. Your reel is ready to use.</li>':(qa&&qa.checks||[]).map(c=>'<li class="'+c.status+'">'+esc(c.check)+': '+esc(c.detail)+'</li>').join('');
+function qaPoll(id,n=0){setTimeout(async()=>{if(curId!==id||n>40)return;let j;try{j=await api('/api/jobs/'+id)}catch(e){return}
+ const qa=j.report&&j.report.qa;if(qa&&qa.pending)return qaPoll(id,n+1);const L=$('qaL');if(L)L.innerHTML=qaItems(qa)},3000)}
+
+/* ---- AI draft before the edit ---- */
+const LN={en:'English',ar:'Arabic',fr:'French'};
+let DR=null;
+function resetDraft(){DR=null;$('drM').textContent='';$('drTips').hidden=true;$('drGo').disabled=false;$('drGo').textContent='Let the AI draft these from my video'}
+$('drGo').onclick=async()=>{const saved=window.editglowSavedSelection;const f=$('vf').files[0]||saved;if(!f)return;if(saved&&saved.owner!==me?.email){toast('Your account changed. Select the saved shoot again.');return}const b=$('drGo'),M=$('drM');b.disabled=true;M.className='mut';M.textContent=saved?'Reading your saved video...':'Uploading your take...';
+ const fd=new FormData();if(!saved)fd.append('video',f);fd.append('language',pick('language')||'auto');
+ let r;try{r=await api(saved?'/api/saved-shoots/'+encodeURIComponent(saved.id)+'/drafts':'/api/drafts',{method:'POST',body:fd})}catch(e){M.className='err';M.textContent=e.message;b.disabled=false;return}
+ DR={id:r.id,file:f,status:'working'};M.textContent='Reading speech. The edit will reuse this transcript.';
+ const t=setInterval(async()=>{if(!DR||DR.id!==r.id){clearInterval(t);return}let d;try{d=await api('/api/drafts/'+r.id)}catch(e){return}
+  if(d.status==='working'){M.textContent=d.progress||'Reading speech...';return}clearInterval(t);DR.status=d.status;b.disabled=false;b.textContent='Draft again';
+  if(d.status==='failed'){M.className='warn';M.textContent=d.error||'The AI could not draft this time.';return}
+  if(d.banner&&!$('bn').value.trim())$('bn').value=d.banner;
+  if(d.lines&&d.lines.length){const cur=$('ins').value.trim();$('ins').value=(cur?cur+'\n':'')+d.lines.join('\n')}
+  const draftTips=[...(d.tips||[]),...(d.warnings||[])];$('drTips').innerHTML=draftTips.map(x=>'<li>'+esc(x)+'</li>').join('');$('drTips').hidden=!draftTips.length;
+  M.className='mut';M.textContent=(d.language?'Heard '+(LN[d.language]||d.language)+'. ':'')+(d.lines&&d.lines.length?'Added '+d.lines.length+' direction'+(d.lines.length===1?'':'s')+' below. Change or delete any of them.':'No supported visual directions were added. Review the suggestions below, or write your own.');requote()},2500)};
+
+/* ---- caption for the post ---- */
+$('capGo').onclick=async()=>{if(!curId)return;const b=$('capGo'),M=$('capM');b.disabled=true;M.textContent='Writing...';
+ try{const r=await post('/api/jobs/'+curId+'/caption',{goal:pick('goal')});$('capT').value=r.caption;$('capT').hidden=$('capCopy').hidden=false;M.textContent='';b.textContent='Write another'}
+ catch(e){M.textContent=e.message}finally{b.disabled=false}};
+$('capCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('capT').value);toast('Caption copied.')}catch(e){$('capT').select();toast('Press Ctrl+C to copy.')}};
+
+/* ---- ideas from the AI, on a finished reel ---- */
+async function ideas(jid,box,q,btn){btn.disabled=true;box.innerHTML='<p class="mut" style="margin:12px 0 0">Thinking about your reel...</p>';
+ try{const r=await post('/api/jobs/'+jid+'/suggest',{question:q});
+  box.innerHTML=(r.reply?'<p style="margin:12px 0 4px">'+esc(r.reply)+'</p>':'')+(r.suggestions.length?r.suggestions.map(sg=>'<div class="idea"><div><b>'+esc(sg.title)+'</b>'+(sg.why?'<small>'+esc(sg.why)+'</small>':'')+'</div>'
+   +'<button type="button" onclick="applyIdea(\''+jid+'\','+sg.n+',this)">Apply, '+sg.credits+(sg.credits===1?' credit':' credits')+'</button></div>').join(''):'<p class="mut" style="margin:8px 0 0">No changes to suggest this time.</p>')}
+ catch(e){box.innerHTML='<p class="err" style="margin:12px 0 0">'+esc(e.message)+'</p>'}finally{btn.disabled=false}}
+async function applyIdea(jid,n,btn){btn.disabled=true;try{const r=await post('/api/jobs/'+jid+'/suggestions/'+n+'/apply',{});$('edV').pause();
+  $('detail').innerHTML='<h3>Applying the AI idea</h3><p class="mut">'+r.quote.total+' credits reserved</p><ul>'+r.done.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';track(r.id)}
+ catch(e){toast(e.message);btn.disabled=false}}
+$('askGo').onclick=()=>{if(curId)ideas(curId,$('ideas'),$('askT').value,$('askGo'))};
+$('askT').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('askGo').click()}});
+$('edAskGo').onclick=()=>{if(ED)ideas(ED.id,$('edIdeas'),$('edAskT').value,$('edAskGo'))};
+$('edAskT').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('edAskGo').click()}});
+
+/* ---- my brand ---- */
+let BR=null;
+const HEXRE=/^#[0-9A-Fa-f]{6}$/;
+function setRadio(n,v){const r=document.querySelector('input[name="'+n+'"][value="'+(v||'')+'"]');if(r)r.checked=true}
+function brandPrev(){if(!BR||!BR.saved){$('bPrevW').innerHTML='<span style="padding:20px">Save your brand to see the closing card.</span>';return}
+ $('bPrevW').innerHTML='<img alt="Your closing card" src="/api/brand/preview?t='+Date.now()+'">'}
+function logoShow(has){$('bLogoBox').innerHTML=has?'<img alt="Your logo" src="/api/brand/logo?t='+Date.now()+'">':'<span class="mut" style="font-size:13px">No logo</span>';$('bLogoDel').hidden=!has}
+function brandFill(r){const b=r.brand||{};BR={...b,has_logo:r.has_logo,saved:!!Object.keys(b).length};
+ $('bName').value=b.name||'';$('bHandle').value=b.handle||'';$('bP').value=b.primary||'';$('bA').value=b.accent||'';
+ $('bPc').value=(b.primary||'#0E7C66').toLowerCase();$('bAc').value=(b.accent||'#FFD400').toLowerCase();
+ setRadio('bPreset',b.preset);setRadio('bLang',b.language);setRadio('bEnd',b.end_card?'1':'0');setRadio('bGoal',b.goal||'trust');
+ $('bEndLine').value=b.end_line||'';$('bTone').value=b.tone||'';$('bAud').value=b.audience||'';$('bLikes').value=b.likes||'';$('bAvoid').value=b.avoid||'';
+ $('bCta').value=b.cta||'';$('bTags').value=(b.hashtags||[]).map(t=>'#'+t).join(' ');logoShow(r.has_logo);brandPrev();
+ const named=b.name||(b.handle?'@'+b.handle:'');$('ubW').hidden=!BR.saved;$('ubN').textContent=named?'('+named+')':'';$('edEc').hidden=true}
+async function loadBrand(defaults){let r;try{r=await api('/api/brand')}catch(e){return}brandFill(r);
+ if(defaults&&BR.saved){if(BR.preset)setRadio('preset',BR.preset);if(BR.language&&(me.multilingual||BR.language==='en'))setRadio('language',BR.language);if(BR.goal)setRadio('goal',BR.goal);requote()}}
+[['bPc','bP'],['bAc','bA']].forEach(([c,t])=>{$(c).addEventListener('input',()=>{$(t).value=$(c).value.toUpperCase()});
+ $(t).addEventListener('input',()=>{const v=$(t).value.trim();if(HEXRE.test(v))$(c).value=v.toLowerCase()})});
+$('bf').onsubmit=async e=>{e.preventDefault();const M=$('bM'),p=$('bP').value.trim(),a=$('bA').value.trim();
+ if((p&&!HEXRE.test(p))||(a&&!HEXRE.test(a))){M.className='err';M.textContent='Colours look like #0E7C66: a # and six letters or numbers.';return}
+ const body={name:$('bName').value,handle:$('bHandle').value,primary:p,accent:a,preset:pick('bPreset'),language:pick('bLang'),end_card:pick('bEnd')==='1',
+  end_line:$('bEndLine').value,tone:$('bTone').value,audience:$('bAud').value,likes:$('bLikes').value,avoid:$('bAvoid').value,goal:pick('bGoal'),cta:$('bCta').value,hashtags:$('bTags').value};
+ $('bSave').disabled=true;try{brandFill(await post('/api/brand',body));M.className='mut';M.textContent='Saved. New reels use it from now on.'}catch(err){M.className='err';M.textContent=err.message}finally{$('bSave').disabled=false}};
+$('bLogo').onchange=async()=>{const f=$('bLogo').files[0];if(!f)return;const M=$('bLogoM');M.className='mut';M.textContent='Uploading...';const fd=new FormData();fd.append('logo',f);
+ try{const r=await api('/api/brand/logo',{method:'POST',body:fd});brandFill(r);M.textContent='Logo saved.'}catch(e){M.className='err';M.textContent=e.message}finally{$('bLogo').value=''}};
+$('bLogoDel').onclick=async()=>{try{brandFill(await api('/api/brand/logo',{method:'DELETE'}));$('bLogoM').textContent='Logo removed.'}catch(e){$('bLogoM').textContent=e.message}};
+
+/* ================= hand editor ================= */
+const fmt=t=>{t=Math.max(0,t||0);return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')};
+let ED=null;
+function toast(t){let d=document.querySelector('.toast');if(!d){d=document.createElement('div');d.className='toast';d.setAttribute('role','status');document.body.appendChild(d)}d.textContent=t;d.hidden=false;clearTimeout(d._t);d._t=setTimeout(()=>d.hidden=true,4000)}
+const inSpan=(t,sp)=>sp.some(([a,b])=>t>=a&&t<b);
+function mergeSp(l){l=l.filter(x=>x[1]-x[0]>0.01).sort((a,b)=>a[0]-b[0]);const o=[];for(const x of l){if(o.length&&x[0]<=o[o.length-1][1]+0.005)o[o.length-1][1]=Math.max(o[o.length-1][1],x[1]);else o.push([x[0],x[1]])}return o}
+function subSp(l,cut){let out=l.map(x=>[...x]);for(const [a,b] of cut){const n=[];for(const [x,y] of out){if(b<=x||a>=y){n.push([x,y]);continue}if(a>x)n.push([x,a]);if(b<y)n.push([b,y])}out=n}return out.filter(x=>x[1]-x[0]>0.02)}
+/* what plays in the preview: last render's kept parts, minus new cuts, plus what was put back */
+function segs(){const back=ED.restores.concat(subSp(ED.cuts0,ED.cuts));return subSp(mergeSp(ED.keeps.concat(back)),ED.cuts)}
+function s2o(t){let acc=0;for(const [a,b] of ED.seg){if(t<a)return acc;if(t<b)return acc+t-a;acc+=b-a}return acc}
+function o2s(t){let acc=0;for(const [a,b] of ED.seg){if(t<acc+b-a)return a+Math.max(0,t-acc);acc+=b-a}return ED.seg.length?ED.seg[ED.seg.length-1][1]:0}
+const outDur=()=>ED.seg.reduce((n,[a,b])=>n+b-a,0);
+function wstate(w){const m=(w.s+w.e)/2;if(inSpan(m,ED.cuts))return'cut';if(inSpan(m,ED.ai)&&!inSpan(m,ED.restores))return'ai';return'kept'}
+
+async function openEditor(id){toast('Opening the editor...');let d;try{d=await api('/api/jobs/'+id+'/editor')}catch(e){toast(e.message);return}
+ const you=d.removed.filter(r=>r.by==='you').map(r=>[r.from,r.to]),ai=d.removed.filter(r=>r.by==='ai').map(r=>[r.from,r.to]);
+ ED={id,d,words:d.words.map(w=>({...w})),keeps:d.keeps.map(x=>[...x]),ai,cuts0:you,cuts:you.map(x=>[...x]),restores:d.restores.map(x=>[...x]),
+  vis:d.visuals.filter(v=>v.src_at!==null).map(v=>({...v})),vis0:JSON.stringify(d.visuals.map(v=>[v.type,v.prompt||''])),style:{...d.style},style0:{...d.style},sel:null,vsel:-1,hasTrack:!!d.music_track};
+ ED.seg=segs();const v=$('edV');v.src=d.source_url;v.currentTime=ED.seg.length?ED.seg[0][0]:0;
+ $('edExport').href='/api/jobs/'+id+'/export';$('edTz').hidden=!d.teaser;$('edMsg').hidden=true;$('edEc').hidden=!d.end_card;$('edIdeas').innerHTML='';$('edAskT').value='';
+ tab('editor');etab('words');drawWords();drawVis();drawStyle();musicBox();drawTL();paint();price()}
+function etab(n){document.querySelectorAll('[data-et]').forEach(b=>b.setAttribute('aria-selected',b.dataset.et===n));document.querySelectorAll('[data-ep]').forEach(p=>p.hidden=p.dataset.ep!==n);if(n==='visuals')libPick()}
+document.querySelectorAll('[data-et]').forEach(b=>b.onclick=()=>etab(b.dataset.et));
+$('edBack').onclick=()=>{$('edV').pause();tab('create')};
+
+/* ---- words ---- */
+function drawWords(){const box=$('words');box.innerHTML=ED.words.map(w=>{const st=wstate(w);const sel=ED.sel&&w.i>=ED.sel[0]&&w.i<=ED.sel[1];
+  return '<span class="wd '+(st==='kept'?'':st)+(w.w!==w.o?' fixed':'')+(sel?' sel':'')+'" data-i="'+w.i+'" title="'+fmt(w.s)+(st==='ai'?', removed by the AI':st==='cut'?', cut by you':'')+'">'+esc(w.w)+'</span>'}).join(' ');
+ selbar()}
+$('words').addEventListener('click',e=>{const el=e.target.closest('.wd');if(!el)return;const i=+el.dataset.i;
+ if((e.shiftKey||ED.extend)&&ED.sel)ED.sel=[Math.min(ED.sel[0],i),Math.max(ED.sel[1],i)];else ED.sel=[i,i];ED.extend=false;
+ const w=ED.words[i];const v=$('edV');v.currentTime=w.s;paint();drawWords()});
+$('words').addEventListener('dblclick',e=>{const el=e.target.closest('.wd');if(!el)return;ED.sel=[+el.dataset.i,+el.dataset.i];drawWords();$('sFix').focus()});
+function selbar(){const b=$('selbar');if(!ED.sel){b.hidden=true;return}b.hidden=false;const [a,z]=ED.sel,one=a===z,ws=ED.words.slice(a,z+1);
+ $('selT').textContent=one?'"'+ws[0].w+'"':(z-a+1)+' words selected';
+ const anyOff=ws.some(w=>wstate(w)!=='kept'),anyOn=ws.some(w=>wstate(w)==='kept');$('sCut').hidden=!anyOn;$('sBack').hidden=!anyOff;
+ $('sFix').hidden=$('sFixGo').hidden=!one;if(one)$('sFix').value=ws[0].w}
+function selSpan(){const [a,z]=ED.sel;return [ED.words[a].s,ED.words[z].e]}
+$('sMore').onclick=()=>{ED.extend=true;$('selT').textContent='Now tap the last word';};
+$('sCut').onclick=()=>{const sp=selSpan();ED.cuts=mergeSp(ED.cuts.concat([sp]));changed()};
+$('sBack').onclick=()=>{const sp=selSpan();ED.cuts=subSp(ED.cuts,[sp]);ED.ai.forEach(r=>{if(r[0]<sp[1]&&sp[0]<r[1])ED.restores=mergeSp(ED.restores.concat([[r[0],r[1]]]))});changed()};
+const fixWord=()=>{const t=$('sFix').value.trim();if(!t||!ED.sel)return;ED.words[ED.sel[0]].w=t.slice(0,40);changed()};
+$('sFixGo').onclick=fixWord;$('sFix').addEventListener('keydown',e=>{if(e.key==='Enter')fixWord()});
+function changed(){ED.seg=segs();drawWords();drawTL();paint();price()}
+
+/* ---- visuals ---- */
+const SN={trial_balance:'Trial balance',journal_entry:'Journal entry',bank_rec:'Bank reconciliation',sampling:'Audit sample',control_matrix:'Risks and controls',finding:'Audit finding',three_way_match:'Three-way match',duplicates:'Duplicate payments',variance:'Budget vs actual',risk_heatmap:'Risk heat map',ai_chat:'AI chat',checklist:'Steps',kpi:'Big number',cash_forecast:'Cash forecast',sod:'Segregation of duties',spreadsheet:'Spreadsheet'};
+const vname=v=>v.type==='card'?'Text card: '+v.text:v.type==='screen'?'Screen: '+(SN[v.screen]||v.screen)+(v.title?' · '+v.title:''):(v.bank_shot?'B-roll Bank clip':(v.prompt||('Studio visual '+v.asset)));
+function thumb(v){if(v.type==='card')return '<div class="vthumb">'+esc((v.text||'').slice(0,18))+'</div>';
+ const u=v.url||(v.bank_shot?'/api/bank/shots/'+v.bank_shot+'/file':(v.asset?'/api/studio/'+v.asset+'/file':null));if(!u)return '<div class="vthumb" style="color:var(--mut);font-weight:600">to be made</div>';
+ return '<div class="vthumb">'+(v.type==='video'||v.type==='screen'?'<video src="'+u+'" muted playsinline></video>':'<img src="'+u+'" alt="">')+'</div>'}
+function drawVis(){const L=$('vlist');ED.vis.sort((a,b)=>a.src_at-b.src_at);
+ L.innerHTML=ED.vis.length?ED.vis.map((v,k)=>'<div class="vitem'+(k===ED.vsel?' sel':'')+'" data-k="'+k+'">'+thumb(v)+'<div class="vmeta"><p>'+esc(vname(v))+'</p><div class="vctl">'
+  +'<span>at '+fmt(s2o(v.src_at))+'</span><label>for <input type="number" min="0.8" max="8" step="0.1" value="'+(+v.dur).toFixed(1)+'" data-dur="'+k+'"> s</label>'
+  +(v.type==='card'?'':'<button class="ghost" data-lay="'+k+'" type="button">'+(v.layout==='split'?'Top half':'Full screen')+'</button>')
+  +'<button class="ghost" data-go="'+k+'" type="button">Show</button><button class="ghost" data-del="'+k+'" type="button">Remove</button></div></div></div>').join('')
+  :'<div class="empty">No visuals in this reel yet. Add one below, then drag it on the timeline.</div>';
+ $('addAt').textContent='('+fmt(s2o($('edV').currentTime))+')'}
+$('vlist').addEventListener('click',e=>{const t=e.target;let k;
+ if((k=t.dataset.del)!==undefined){ED.vis.splice(+k,1);ED.vsel=-1}
+ else if((k=t.dataset.lay)!==undefined){const v=ED.vis[+k];v.layout=v.layout==='split'?'full':'split'}
+ else if((k=t.dataset.go)!==undefined){$('edV').currentTime=ED.vis[+k].src_at+0.05;ED.vsel=+k}
+ else return;drawVis();drawTL();paint();price()});
+$('vlist').addEventListener('change',e=>{const k=e.target.dataset.dur;if(k===undefined)return;ED.vis[+k].dur=Math.min(8,Math.max(0.8,parseFloat(e.target.value)||2.5));drawTL();paint();price()});
+document.querySelectorAll('input[name=addk]').forEach(r=>r.addEventListener('change',()=>{const k=pick('addk');
+ $('addLib').hidden=k!=='lib';$('addTxt').hidden=!(k==='image'||k==='video'||k==='card');$('addBank').hidden=k!=='bank';$('addUpload').hidden=k!=='upload';
+ if(k==='bank')bankAddPick();
+ $('addIn').placeholder=k==='card'?'Words for the card, like STOP COPYING DATA':'Describe it, like hands typing on a laptop';
+ $('addCost').textContent=k==='image'?ED.d.pricing.image+' credits when you render':k==='video'?ED.d.pricing.video_per_second*3+' credits for 3 s, when you render':'free'}));
+async function libPick(){let L=[];try{L=await api('/api/studio')}catch(e){}L=L.filter(x=>x.status==='done');
+ $('libpick').innerHTML=L.length?L.map(x=>'<button type="button" data-a="'+x.id+'" data-kind="'+x.kind+'" title="'+esc(x.prompt)+'">'+(x.kind==='image'?'<img src="/api/studio/'+x.id+'/file" alt="'+esc(x.prompt)+'">':'<video src="/api/studio/'+x.id+'/file" muted></video>')+'</button>').join('')
+  :'<p class="mut" style="margin:8px 0 0">Your Studio is empty. Make pictures there, or pick New picture.</p>'}
+async function bankAddPick(){let L=[];try{L=await api('/api/bank/shots?status=accepted')}catch(e){}
+ $('bankAddEmpty').textContent=L.length?'':'No accepted clips in your B-roll Bank yet. Upload some in Filming Assistant first.';
+ $('bankAddPick').innerHTML=L.map(x=>'<button type="button" data-s="'+x.id+'" title="'+esc(x.location_name)+', '+esc(x.stage_label)+', '+esc(x.framing_label)+'"><video src="/api/bank/shots/'+x.id+'/file" muted></video></button>').join('')}
+const atNow=()=>Math.max(0,$('edV').currentTime);
+$('libpick').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;
+ ED.vis.push({type:b.dataset.kind,layout:'full',dur:2.5,asset:+b.dataset.a,src_at:atNow()});drawVis();drawTL();paint();price();toast('Added. Drag it on the timeline to move it.')});
+$('bankAddPick').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;
+ ED.vis.push({type:'video',layout:'full',dur:2.5,bank_shot:b.dataset.s,src_at:atNow()});drawVis();drawTL();paint();price();toast('Added. Drag it on the timeline to move it.')});
+$('uploadGo').onclick=async()=>{const f=$('uploadFile').files[0];if(!f){$('uploadM').textContent='Choose a picture or clip first.';return}
+ const fd=new FormData();fd.append('file',f);$('uploadM').textContent='Uploading...';
+ try{const r=await api('/api/studio/upload',{method:'POST',body:fd});
+  ED.vis.push({type:r.kind,layout:'full',dur:r.kind==='video'?3:2.5,asset:r.id,src_at:atNow()});
+  $('uploadFile').value='';$('uploadM').textContent='';drawVis();drawTL();paint();price();toast('Added. Drag it on the timeline to move it.')}
+ catch(e){$('uploadM').textContent=e.message}};
+$('addGo').onclick=()=>{const k=pick('addk'),t=$('addIn').value.trim();if(!t){$('addIn').focus();return}
+ ED.vis.push(k==='card'?{type:'card',text:t.slice(0,60),dur:1.8,src_at:atNow()}:{type:k,prompt:t.slice(0,300),layout:'full',dur:k==='video'?3:2.5,src_at:atNow()});
+ $('addIn').value='';drawVis();drawTL();paint();price();toast('Added. Drag it on the timeline to move it.')};
+
+/* ---- timeline: output time, visuals as blocks ---- */
+function drawTL(){const tl=$('tl'),T=outDur()||1;tl.querySelectorAll('.blk').forEach(b=>b.remove());
+ ED.vis.forEach((v,k)=>{const b=document.createElement('div');b.className='blk'+(v.type==='card'?' card':'')+(k===ED.vsel?' sel':'');b.dataset.k=k;
+  b.style.left=(s2o(v.src_at)/T*100)+'%';b.style.width=Math.max(1.5,v.dur/T*100)+'%';b.textContent=vname(v);b.title=vname(v);
+  const rz=document.createElement('span');rz.className='rz';b.appendChild(rz);tl.appendChild(b)});
+ $('tlEnd').textContent=fmt(outDur())}
+let drag=null;
+$('tl').addEventListener('pointerdown',e=>{const tl=$('tl'),r=tl.getBoundingClientRect(),T=outDur(),b=e.target.closest('.blk');
+ if(!b){$('edV').currentTime=o2s((e.clientX-r.left)/r.width*T);paint();return}
+ const k=+b.dataset.k,v=ED.vis[k];ED.vsel=k;drag={k,mode:e.target.classList.contains('rz')?'size':'move',x0:e.clientX,o0:s2o(v.src_at),d0:v.dur,w:r.width,T};
+ tl.setPointerCapture(e.pointerId);e.preventDefault()});
+$('tl').addEventListener('pointermove',e=>{if(!drag)return;const dt=(e.clientX-drag.x0)/drag.w*drag.T,v=ED.vis[drag.k];
+ if(drag.mode==='move'){const o=Math.min(Math.max(0,drag.o0+dt),Math.max(0,drag.T-0.5));v.src_at=+o2s(o).toFixed(3)}else v.dur=+Math.min(8,Math.max(0.8,drag.d0+dt)).toFixed(1);
+ drawTL()});
+$('tl').addEventListener('pointerup',()=>{if(!drag)return;const v=ED.vis[drag.k];drag=null;drawVis();ED.vsel=ED.vis.indexOf(v);drawTL();$('edV').currentTime=v.src_at+0.05;paint();price()});
+
+/* ---- captions and style ---- */
+const SW=['#FFFFFF','#FFD400','#3EE6E0','#FF4FA3','#2ECC71','#FE8100','#111111'];
+function swatch(path){const cur=(ED.style[path]||'').toUpperCase();return '<div class="sw">'+SW.map(c=>'<button type="button" aria-label="'+c+'" data-path="'+path+'" data-val="'+c+'" class="'+(c===cur?'on':'')+'" style="background:'+c+'"></button>').join('')+'<input type="color" data-path="'+path+'" value="'+(cur||'#FFFFFF').toLowerCase()+'" aria-label="Other colour"></div>'}
+function drawStyle(){const S=ED.style,ck=(p,v)=>'<label class="chips" style="display:inline-flex"><input type="checkbox" data-path="'+p+'" '+(v?'checked':'')+'><span>'+(v?'On':'Off')+'</span></label>';
+ const chip=(p,opts)=>'<div class="chips">'+opts.map(([v,l])=>'<label><input type="radio" name="st-'+p+'" data-path="'+p+'" value="'+v+'" '+(S[p]===v?'checked':'')+'><span>'+l+'</span></label>').join('')+'</div>';
+ $('stylebox').innerHTML=
+  '<div class="srow"><span>Captions</span>'+ck('captions.enabled',S['captions.enabled']!==false)+'</div>'
+ +'<div class="srow"><span>How they appear</span>'+chip('captions.mode',[['karaoke','Word lights up'],['phrase','Whole line'],['word','One word at a time']])+'</div>'
+ +'<div class="srow"><span>Size</span><input type="range" min="0.025" max="0.07" step="0.001" value="'+(S['captions.size']||0.04)+'" data-path="captions.size"></div>'
+ +'<div class="srow"><span>Position</span><input type="range" min="0.15" max="0.8" step="0.01" value="'+(S['captions.y']||0.7)+'" data-path="captions.y" aria-label="Higher or lower"></div>'
+ +'<div class="srow"><span>Words per line</span><input type="range" min="1" max="7" step="1" value="'+(S['captions.max_words']||4)+'" data-path="captions.max_words"></div>'
+ +'<div class="srow"><span>Text colour</span>'+swatch('captions.fill')+'</div>'
+ +'<div class="srow"><span>Highlight colour</span>'+swatch('captions.highlight')+'</div>'
+ +'<div class="srow"><span>Capital letters</span>'+ck('captions.uppercase',!!S['captions.uppercase'])+'</div>'
+ +'<div class="srow"><span>Title banner</span><div class="row"><input type="text" maxlength="120" data-path="banner.text" value="'+esc(S['banner.text']||'')+'" placeholder="No banner">'+ck('banner.enabled',!!S['banner.enabled'])+'</div></div>'
+ +'<div class="srow"><span>Box behind text</span><input type="range" min="0.2" max="1" step="0.05" value="'+(S['boxes.opacity']??0.55)+'" data-path="boxes.opacity" aria-label="How solid the box behind writing is"></div>'
+ +'<div class="srow"><span>Zoom</span>'+chip('zoom.mode',[['none','None'],['punch','Punch in'],['push','Slow push']])+'</div>'
+ +'<div class="srow"><span>Progress bar</span>'+ck('progress_bar.enabled',!!S['progress_bar.enabled'])+'</div>'
+ +'<div class="srow"><span>Music bed</span>'+ck('music.bed',!!S['music.bed'])+'</div>'
+ +'<div class="srow"><span>Bed energy</span>'+chip('music.energy',[['calm','Calm'],['lively','Lively'],['max','Max']])+'</div>'
+ +'<div class="srow" style="align-items:flex-start"><span>Your own track</span><div id="musicTrackArea" style="flex:1"></div></div>'
+ +'<div class="srow"><span>Music volume</span><input type="range" min="-40" max="6" step="1" value="'+(S['music.level_db']??-24)+'" data-path="music.level_db" aria-label="Music volume, relative to your voice"></div>'
+ +'<div class="srow"><span>Starting point (s)</span><input type="range" min="0" max="180" step="1" value="'+(S['music.start']??0)+'" data-path="music.start" aria-label="Seconds into your own track to start from"></div>'
+ +'<div class="srow"><span>Fade in (s)</span><input type="range" min="0" max="8" step="0.1" value="'+(S['music.fade_in']??0)+'" data-path="music.fade_in"></div>'
+ +'<div class="srow"><span>Fade out (s)</span><input type="range" min="0" max="8" step="0.1" value="'+(S['music.fade_out']??0.8)+'" data-path="music.fade_out"></div>'
+ +'<div class="srow"><span>Duck under your voice</span>'+ck('music.duck',S['music.duck']!==false)+'</div>'
+ +'<div class="srow"><span>How much it ducks</span><input type="range" min="-24" max="0" step="1" value="'+(S['music.under_db']??-9)+'" data-path="music.under_db"></div>'
+ ;musicBox()}
+function musicBox(){const box=$('musicTrackArea');if(!box||!ED)return;
+ if(ED.hasTrack)box.innerHTML='<audio controls src="/api/jobs/'+ED.id+'/music" style="width:100%;max-width:320px;display:block"></audio>'
+  +'<div class="row" style="margin-top:6px;align-items:center"><input type="file" id="musicFile" accept="audio/*,video/*" style="flex:1 1 180px"><button class="ghost" type="button" id="musicReplace" style="flex:0 0 auto">Replace</button><button class="ghost" type="button" id="musicRemove" style="flex:0 0 auto">Remove</button></div>'
+  +'<p class="mut" id="musicM" style="margin:4px 0 0"></p>';
+ else box.innerHTML='<div class="row" style="align-items:center"><input type="file" id="musicFile" accept="audio/*,video/*" style="flex:1 1 180px"><button class="ghost" type="button" id="musicReplace" style="flex:0 0 auto">Upload track</button></div>'
+  +'<p class="mut" id="musicM" style="margin:4px 0 0">No track uploaded. We’ll use the bed above instead, if it’s on.</p>';
+ $('musicReplace').onclick=musicUpload;if(ED.hasTrack)$('musicRemove').onclick=musicRemove}
+async function musicUpload(){const f=$('musicFile').files[0];if(!f){$('musicM').textContent='Choose a file first.';return}
+ const fd=new FormData();fd.append('track',f);fd.append('start',ED.style['music.start']||0);fd.append('level_db',ED.style['music.level_db']??-24);
+ fd.append('fade_in',ED.style['music.fade_in']||0);fd.append('fade_out',ED.style['music.fade_out']??0.8);fd.append('duck',ED.style['music.duck']===false?'0':'1');
+ $('musicM').textContent='Uploading...';
+ try{const r=await api('/api/jobs/'+ED.id+'/music',{method:'POST',body:fd});ED.hasTrack=true;$('edV').pause();
+  $('detail').innerHTML='<h3>Rendering your edits</h3><ul><li>music track replaced</li></ul>';track(r.id)}
+ catch(e){$('musicM').textContent=e.message}}
+async function musicRemove(){try{const r=await api('/api/jobs/'+ED.id+'/music',{method:'DELETE'});ED.hasTrack=false;$('edV').pause();
+  $('detail').innerHTML='<h3>Rendering your edits</h3><ul><li>music removed</li></ul>';track(r.id)}
+ catch(e){toast(e.message)}}
+function setStyle(path,val){if(path==='captions.max_words')val=parseInt(val);else if(['captions.size','captions.y'].includes(path))val=parseFloat(val);
+ ED.style[path]=val;if(path==='banner.text'&&val&&!ED.style['banner.enabled']){ED.style['banner.enabled']=true;const c=document.querySelector('#stylebox input[data-path="banner.enabled"]');if(c){c.checked=true;c.nextElementSibling.textContent='On'}}paint();price()}
+$('stylebox').addEventListener('input',e=>{const t=e.target,p=t.dataset.path;if(!p)return;
+ if(t.type==='checkbox'){setStyle(p,t.checked);t.nextElementSibling.textContent=t.checked?'On':'Off'}else if(t.type==='color')setStyle(p,t.value.toUpperCase());else setStyle(p,t.value);
+ if(t.type==='color'||p==='banner.text'&&t.value)drawStyleKeepFocus(t)});
+$('stylebox').addEventListener('click',e=>{const b=e.target.closest('button[data-path]');if(!b)return;setStyle(b.dataset.path,b.dataset.val);drawStyle()});
+function drawStyleKeepFocus(t){if(t.type==='color'){drawStyle()}}
+
+/* ---- preview ---- */
+function phrases(){const n=Math.max(1,ED.style['captions.max_words']||4),out=[];let cur=[];
+ for(const w of ED.words){if(wstate(w)!=='kept')continue;const last=cur[cur.length-1];
+  if(cur.length&&(cur.length>=n||w.s-last.e>0.6||/[.!?]$/.test(last.w))){out.push(cur);cur=[]}cur.push(w)}if(cur.length)out.push(cur);return out}
+/* same house rule as the renderer: writing stays off the face, boxes behind it are see-through */
+function hexA(h,a){h=String(h||'#111111').replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16)||0;return 'rgba('+(n>>16&255)+','+(n>>8&255)+','+(n&255)+','+a+')'}
+function capY(S){let y=S['captions.y']||0.7;const fz=ED.face_zone;if(fz&&y<fz.y1+0.05)y=fz.y1+0.05;return Math.min(Math.max(y,0.16),0.76)}
+function fitTop(h,want,lo,hi,blocked){let free=[[lo,hi]];blocked.slice().sort((a,b)=>a[0]-b[0]).forEach(([b0,b1])=>{const nx=[];free.forEach(([a,b])=>{if(b1<=a||b0>=b)nx.push([a,b]);else{if(b0>a)nx.push([a,b0]);if(b1<b)nx.push([b1,b])}});free=nx});
+ let best=null;free.forEach(([a,b])=>{if(b-a>=h){const c=Math.min(Math.max(want,a),b-h);if(best===null||Math.abs(c-want)<Math.abs(best-want))best=c}});return best}
+function paint(){if(!ED)return;const v=$('edV'),t=v.currentTime,S=ED.style,fr=$('edOv').getBoundingClientRect(),H=fr.height||560,op=S['boxes.opacity']??0.55;
+ const to=s2o(t),T=outDur();$('edTime').textContent=fmt(to)+' / '+fmt(T);$('tlPh').style.left=(T?to/T*100:0)+'%';
+ /* captions */
+ const cap=$('ovCap');cap.innerHTML='';
+ if(S['captions.enabled']!==false){const P=ED._ph||(ED._ph=phrases());const p=P.find(p=>t>=p[0].s-0.05&&t<p[p.length-1].e+0.25);
+  if(p){const mode=S['captions.mode']||'karaoke',up=!!S['captions.uppercase'],fill=S['captions.fill']||'#FFFFFF',hi=S['captions.highlight']||'#FFD400';
+   const act=p.find(w=>t>=w.s&&t<w.e+0.08)||null;const shown=mode==='word'?(act?[act]:[]):p;
+   cap.innerHTML=shown.map(w=>{const on=mode==='karaoke'&&w===act;return '<b style="color:'+(on?'#111':fill)+';background:'+(on?hi:'transparent')+'">'+esc(up?w.w.toUpperCase():w.w)+'</b>'}).join(' ');
+   cap.style.fontSize=((S['captions.size']||0.04)*H)+'px';cap.style.top=(capY(S)*100)+'%'}}
+ /* visual */
+ const vis=ED.vis.find(x=>to>=s2o(x.src_at)&&to<s2o(x.src_at)+x.dur),ov=$('ovVis'),card=$('ovCard');ov.hidden=card.hidden=true;
+ if(vis&&vis.type==='card'){card.hidden=false;const sp=card.firstElementChild;sp.textContent=vis.text;sp.style.background=hexA('#111111',op);
+  const banOn=!!(S['banner.enabled']&&S['banner.text']),want=banOn?0.30:0.17,h=card.offsetHeight/H,fz=ED.face_zone;
+  let top=want;if(fz&&want<fz.y1&&want+h>fz.y0){const blocked=[[fz.y0,fz.y1]].concat(banOn?[[0.06,0.14]]:[]);
+   top=fitTop(h,want,0.11,capY(S)-(S['captions.size']||0.04)*1.3-0.01,blocked);
+   if(top===null){top=fitTop(h,want,0.11,0.80,blocked);if(top!==null&&top+h>capY(S)-0.05)cap.innerHTML=''}if(top===null)top=want}
+  card.style.top=(top*100)+'%'}
+ else if(vis){ov.hidden=false;ov.className='ov-vis '+(vis.layout==='split'?'split':'full');const u=vis.url||(vis.asset?'/api/studio/'+vis.asset+'/file':null);
+  const key=(u||'')+'|'+vis.prompt;if(ov._k!==key){ov._k=key;ov.innerHTML=u?(vis.type==='video'||vis.type==='screen'?'<video src="'+u+'" muted autoplay loop playsinline></video>':'<img src="'+u+'" alt="">'):'<div class="ph">'+esc(vis.prompt||'')+'<br>will be made when you render</div>'}}
+ /* banner and progress */
+ const bt=S['banner.text'];$('ovBan').hidden=!(S['banner.enabled']&&bt);if(bt){const b=$('ovBan').firstElementChild;b.textContent=bt;b.style.background=hexA(S['banner.box']||'#0E7C66',op);b.style.color=S['banner.fill']||'#FFFFFF'}
+ const bar=$('ovBar');bar.hidden=!S['progress_bar.enabled'];bar.style.width=(T?to/T*100:0)+'%';bar.style.background=S['progress_bar.color']||'#FFD400'}
+let raf=null;
+function loop(){const v=$('edV');if(v.paused){raf=null;return}const t=v.currentTime;
+ if(!inSpan(t,ED.seg)){const nx=ED.seg.find(([a])=>a>t);if(nx)v.currentTime=nx[0];else{v.pause();$('edPlay').innerHTML='&#9654;'}}
+ paint();raf=requestAnimationFrame(loop)}
+$('edPlay').onclick=()=>{const v=$('edV');if(v.paused){if(s2o(v.currentTime)>=outDur()-0.1)v.currentTime=ED.seg[0][0];v.play();$('edPlay').innerHTML='&#10074;&#10074;';$('edPlay').setAttribute('aria-label','Pause');if(!raf)loop()}else{v.pause();$('edPlay').innerHTML='&#9654;';$('edPlay').setAttribute('aria-label','Play')}};
+$('edV').addEventListener('seeked',()=>{paint();$('addAt').textContent='('+fmt(s2o($('edV').currentTime))+')'});
+$('edV').addEventListener('loadedmetadata',paint);
+
+/* ---- render and price ---- */
+function editBody(){const we={};ED.words.forEach(w=>{if(w.w!==w.o)we[w.i]=w.w});const st={};for(const k in ED.style)if(JSON.stringify(ED.style[k])!==JSON.stringify(ED.style0[k]))st[k]=ED.style[k];
+ return {cuts:ED.cuts,restores:ED.restores,word_edits:we,visuals:ED.vis.map(v=>({type:v.type,src_at:v.src_at,dur:v.dur,layout:v.layout,prompt:v.prompt,text:v.text,asset:v.asset,bank_shot:v.bank_shot,screen:v.screen,title:v.title,fields:v.fields})),style:st}}
+function price(){if(!ED)return;ED._ph=null;const p=ED.d.pricing,had=ED.vis0;let c=p.revision||1;
+ ED.vis.forEach(v=>{if(v.type==='card'||v.asset||v.bank_shot||!v.prompt)return;if(had.includes(JSON.stringify([v.type,v.prompt]).slice(1,-1)))return;c+=v.type==='image'?p.image:p.video_per_second*Math.min(Math.max(Math.round(v.dur),2),15)});
+ $('edRender').textContent='Render changes, up to '+c+(c===1?' credit':' credits')}
+$('edRender').onclick=async()=>{const b=$('edRender');b.disabled=true;try{const r=await post('/api/jobs/'+ED.id+'/editor',editBody());
+  if(!r.changed){toast(r.reply||'Nothing changed.');return}$('edV').pause();$('detail').innerHTML='<h3>Rendering your edits</h3><ul>'+r.done.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';track(r.id)}
+ catch(e){toast(e.message)}finally{b.disabled=false}};
+$('edExport').addEventListener('click',()=>toast('Preparing your export. The download starts in a few seconds.'));
+window.addEventListener('resize',()=>{if(ED)paint()});
+
+load();
+
+/* Keep the editor and camera mounted while Chrome navigates between views. */
+(() => {
+  const launchButton = document.getElementById("guidedLaunch");
+  const status = document.getElementById("guidedStatus");
+  const loopback = ["127.0.0.1", "localhost"].includes(location.hostname);
+  if (!window.isSecureContext && !loopback) return; // mobile origin
+  document.getElementById("guidedShoot").hidden = false;
+
+  const cameraHash = "#guided-shoot";
+  const pageContent = [...document.body.children].filter(node => !["SCRIPT", "STYLE"].includes(node.tagName));
+  let camera, launch, launchUser, scroll, previousOverflow;
+  let cameraVisible = false;
+  const inertStates = new Map();
+
+  function showCamera(visible) {
+    if (!camera || visible === cameraVisible) return;
+    cameraVisible = visible;
+    if (visible) {
+      scroll = window.scrollY;
+      previousOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      for (const element of pageContent) {
+        inertStates.set(element, element.inert);
+        element.inert = true;
+      }
+      camera.hidden = false;
+      camera.focus();
+    } else {
+      camera.hidden = true;
+      for (const [element, inert] of inertStates) element.inert = inert;
+      inertStates.clear();
+      document.body.style.overflow = previousOverflow;
+      window.scrollTo(0, scroll);
+      launchButton.focus({preventScroll: true});
+    }
+  }
+
+  function syncLocation() {
+    if (location.hash === cameraHash && !camera) {
+      const url = new URL(location.href);
+      url.hash = "";
+      history.replaceState(null, "", url);
+    }
+    showCamera(location.hash === cameraHash);
+  }
+
+  syncLocation();
+  window.addEventListener("popstate", syncLocation);
+  window.addEventListener("hashchange", syncLocation);
+
+  launchButton.onclick = () => {
+    if (!camera || launchUser !== me?.email) {
+      camera?.remove();
+      launch = crypto.randomUUID();
+      launchUser = me?.email;
+      const url = new URL("/guided-shoot/", location.origin);
+      url.searchParams.set("editglow_origin", location.origin);
+      url.searchParams.set("editglow_launch", launch);
+      camera = document.createElement("iframe");
+      camera.title = "Filming Assistant";
+      camera.allow = "camera; microphone; autoplay";
+      camera.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483647;background:white";
+      camera.hidden = true;
+      camera.src = url.href;
+      document.body.append(camera);
+      status.textContent = "";
+    }
+    if (location.hash !== cameraHash) history.pushState({guidedShoot: true}, "", cameraHash);
+    showCamera(true);
+  };
+
+  let savedHandoffBusy = false;
+  window.addEventListener("message", async event => {
+    const payload = event.data;
+    if (event.origin !== location.origin || event.source !== camera?.contentWindow ||
+        payload?.type !== "editglow-guided-saved" || payload.launch !== launch ||
+        payload.session !== payload.record?.session_id || !me || me.email !== launchUser) return;
+    if (savedHandoffBusy) return;
+    savedHandoffBusy = true;
+    const owner = me.email, requestLaunch = payload.launch, source = event.source;
+    let ok = false, error = "";
+    try {
+      await window.editglowLoadSavedVideo(payload.record, () => !!me && me.email === owner &&
+        launchUser === owner && launch === requestLaunch && camera?.contentWindow === source);
+      showCamera(false);
+      if (history.state?.guidedShoot && location.hash === cameraHash) history.back();
+      tab("create");
+      toast("Guided shoot loaded. Choose your edit settings.");
+      ok = true;
+    } catch (cause) { error = cause.message || "Could not open the saved video. Try again."; }
+    finally {
+      savedHandoffBusy = false;
+      source.postMessage({type:"editglow-guided-received",launch:requestLaunch,session:payload.session,request:payload.request,ok,error},location.origin);
+    }
+  });
+
+  window.addEventListener("message", event => {
+    const payload = event.data;
+    if (event.origin !== location.origin || event.source !== camera?.contentWindow ||
+        payload?.type !== "editglow-guided-video" || payload.launch !== launch) return;
+    let ok = false;
+    if (me && me.email === launchUser && payload.video instanceof Blob &&
+        payload.video.size > 0 && payload.video.type === "video/mp4") {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([payload.video], "guided-shoot.mp4", {type: "video/mp4"}));
+      document.getElementById("vf").files = transfer.files;
+      chosen();
+      showCamera(false);
+      if (history.state?.guidedShoot && location.hash === cameraHash) history.back();
+      tab("create");
+      toast("Guided shoot loaded. Choose your edit settings.");
+      ok = true;
+    }
+    event.source.postMessage({type: "editglow-guided-received", launch, ok}, location.origin);
+  });
+})();
+
+</script><dialog id="savedMediaPicker" aria-labelledby="savedMediaTitle">
+<div class="row" style="margin-bottom:16px"><h2 id="savedMediaTitle" style="flex:1"></h2><button type="button" class="ghost" id="savedMediaClose">Close</button></div>
+<p id="savedMediaMessage" class="mut" role="status"></p><div id="savedMediaResults" class="saved-media-grid"></div>
+</dialog>
+<style>
+#savedMediaPicker{width:min(940px,94vw);max-height:88vh;overflow:auto;padding:24px;border:1px solid #ddd;border-radius:18px;background:white;color:#111}
+#savedMediaPicker::backdrop{background:rgba(0,0,0,.45)}
+#savedMediaPicker>.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:12px}
+#savedMediaTitle{font-size:24px;line-height:1.2;margin:0;min-width:0;color:#111}
+#savedMediaClose{width:auto;min-width:0;min-height:44px;padding:10px 16px;color:#111;background:#eee;border-radius:12px;white-space:nowrap}
+#savedMediaMessage,#savedMediaResults{color:#333}
+
+.saved-media-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.saved-bank-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border:1px solid #ddd;border-radius:12px;padding:14px;margin:10px 0}
+.saved-bank-row strong{grid-column:1/-1}
+.saved-bank-row label{display:flex;flex-direction:column;gap:6px;font-size:13px}
+@media(max-width:600px){.saved-bank-row{grid-template-columns:1fr}}
+</style><script>
+/* Persistent guided shoots and reusable B-roll in Create. */
+(() => {
+  const dialog = document.getElementById("savedMediaPicker");
+  const title = document.getElementById("savedMediaTitle");
+  const results = document.getElementById("savedMediaResults");
+  const message = document.getElementById("savedMediaMessage");
+  const savedPanel = document.getElementById("savedShoots");
+  const bankRows = document.getElementById("createBankRows");
+  const selected = [];
+  let fetching = false;
+  let mode = "shoots";
+  let libraryOwner = null;
+  let refreshGeneration = 0;
+  let pickerGeneration = 0;
+  let displayedOwner = null;
+
+  document.getElementById("savedMediaClose").onclick = () => dialog.close();
+  document.getElementById("chooseSavedShoot").onclick = () => openPicker("shoots");
+  document.getElementById("chooseCreateBank").onclick = () => openPicker("bank");
+  document.getElementById("refreshSavedShoots").onclick = refreshShoots;
+
+  function element(tag, text, className) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+
+  function date(value) {
+    return new Date(value * 1000).toLocaleString();
+  }
+
+  async function checkedFetch(url, options) {
+    const response = await fetch(url, options);
+    if (!response.ok) {
+      let detail;
+      try { detail = (await response.json()).detail; } catch {}
+      throw new Error(detail || "Could not load this recording. Try again.");
+    }
+    return response;
+  }
+
+  async function json(url, options) {
+    return (await checkedFetch(url, options)).json();
+  }
+
+  function ownerUnchanged(owner) {
+    return Boolean(owner && owner === me?.email);
+  }
+
+  function cardPreview(container, url) {
+    const video = element("video");
+    video.controls = true;
+    video.playsInline = true;
+    video.preload = "none";
+    video.src = url;
+    video.style.cssText = "width:100%;max-height:240px;background:#111;border-radius:10px";
+    container.append(video);
+    return video;
+  }
+
+  async function ensureSaved(record) {
+    if (record.status === "saved") return record;
+    return json("/api/saved-shoots/sessions/" + encodeURIComponent(record.session_id), {method: "POST"});
+  }
+
+  async function useShoot(record, button, feedback) {
+    if (fetching) return;
+    const owner = me?.email;
+    fetching = true;
+    button.disabled = true;
+    feedback.textContent = record.status === "saved" ? "Selecting saved video…" : "Saving accepted shots…";
+    try {
+      record = await ensureSaved(record);
+      await window.editglowLoadSavedVideo(record, () => ownerUnchanged(owner));
+      if (["en", "fr", "ar"].includes(record.language)) {
+        setRadio("language", record.language);
+        requote();
+      }
+      tab("create");
+      if (dialog.open) dialog.close();
+      toast("Saved shoot loaded. Choose your edit settings.");
+      feedback.textContent = "";
+    } catch (error) {
+      feedback.textContent = error.message;
+    } finally {
+      fetching = false;
+      button.disabled = false;
+    }
+  }
+
+  function shootCard(record) {
+    const card = element("article", undefined, "surface");
+    card.style.padding = "16px";
+    card.append(element("h3", record.topic || "Guided shoot"));
+    const details = [date(record.created), record.shots + " shots"];
+    if (record.duration) details.push(Math.round(record.duration) + " seconds");
+    card.append(element("p", details.join(" · "), "mut"));
+    if (record.url) cardPreview(card, record.url);
+    const actions = element("div", undefined, "row");
+    actions.style.cssText = "margin-top:12px;flex-wrap:wrap";
+    const use = element("button", "Use in Create");
+    use.type = "button";
+    const feedback = element("p", undefined, "mut");
+    feedback.setAttribute("role", "status");
+    if (record.status === "unavailable") {
+      use.disabled = true;
+      feedback.textContent = record.detail || "This shoot has no exportable accepted recording.";
+    }
+    use.onclick = () => useShoot(record, use, feedback);
+    actions.append(use);
+    if (!record.url && record.status !== "unavailable") {
+      const preview = element("button", "Save and preview", "ghost");
+      preview.type = "button";
+      preview.onclick = async () => {
+        preview.disabled = true;
+        const owner = me?.email;
+        feedback.textContent = "Saving accepted shots…";
+        try {
+          const saved = await ensureSaved(record);
+          if (!ownerUnchanged(owner)) return;
+          cardPreview(card, saved.url);
+          Object.assign(record, saved);
+          preview.remove();
+          feedback.textContent = "Saved.";
+        } catch (error) {
+          feedback.textContent = error.message;
+          preview.disabled = false;
+        }
+      };
+      actions.append(preview);
+    }
+    if (record.url) {
+      const download = element("a", "Download", "btn ghost");
+      download.href = record.url;
+      download.download = "guided-shoot.mp4";
+      actions.append(download);
+    }
+    card.append(actions, feedback);
+    return card;
+  }
+
+  function drawShoots(container, records) {
+    container.replaceChildren();
+    if (!records.length) {
+      container.append(element("p", "No completed guided shoots yet.", "mut"));
+      return;
+    }
+    for (const record of records) container.append(shootCard(record));
+  }
+
+  async function refreshShoots() {
+    if (!me) return;
+    const owner = me.email;
+    const generation = ++refreshGeneration;
+    const container = document.getElementById("savedShootsList");
+    const status = document.getElementById("savedShootsMessage");
+    if (displayedOwner !== owner) {
+      container.replaceChildren();
+      displayedOwner = owner;
+    }
+    status.textContent = "Loading saved shoots…";
+    try {
+      const records = await json("/api/saved-shoots");
+      if (!ownerUnchanged(owner) || generation !== refreshGeneration) return;
+      drawShoots(container, records);
+      status.textContent = "";
+    } catch (error) {
+      if (generation === refreshGeneration) status.textContent = error.message;
+    }
+  }
+
+  function drawBankRows() {
+    bankRows.replaceChildren();
+    selected.forEach((item, index) => {
+      const row = element("div", undefined, "saved-bank-row");
+      row.append(element("strong", item.label));
+      const start = element("input");
+      start.type = "number";
+      start.min = "0";
+      start.step = "0.1";
+      start.value = item.src_at;
+      start.required = true;
+      const seconds = element("input");
+      seconds.type = "number";
+      seconds.min = "0.8";
+      seconds.max = "8";
+      seconds.step = "0.1";
+      seconds.value = item.dur;
+      seconds.required = true;
+      const layout = element("select");
+      for (const [value, label] of [["full", "Full screen"], ["split", "Split screen"]]) {
+        const option = element("option", label);
+        option.value = value;
+        layout.append(option);
+      }
+      layout.value = item.layout;
+      for (const [label, input] of [["Start in main video (seconds)", start], ["Duration (seconds)", seconds], ["Layout", layout]]) {
+        const wrapper = element("label", label);
+        wrapper.append(input);
+        row.append(wrapper);
+      }
+      start.oninput = () => { item.src_at = start.valueAsNumber; syncBank(); };
+      seconds.oninput = () => { item.dur = seconds.valueAsNumber; syncBank(); };
+      layout.onchange = () => { item.layout = layout.value; syncBank(); };
+      const remove = element("button", "Remove", "ghost");
+      remove.type = "button";
+      remove.onclick = () => { selected.splice(index, 1); drawBankRows(); };
+      row.append(remove);
+      bankRows.append(row);
+    });
+    syncBank();
+  }
+
+  function syncBank() {
+    document.getElementById("bankVisualsInput").value = JSON.stringify(selected.map(({bank_shot, src_at, dur, layout}) =>
+      ({bank_shot, src_at, dur, layout})));
+  }
+
+  function bankCard(shot) {
+    const card = element("article", undefined, "surface");
+    card.style.padding = "16px";
+    const label = [shot.location_name, shot.stage_label, shot.framing_label].filter(Boolean).join(" · ");
+    card.append(element("h3", label));
+    cardPreview(card, "/api/bank/shots/" + encodeURIComponent(shot.id) + "/file");
+    const button = element("button", "Add to visuals");
+    button.type = "button";
+    button.style.marginTop = "12px";
+    button.onclick = () => {
+      if (selected.length >= 30) {
+        message.textContent = "Choose up to 30 B-roll clips.";
+        return;
+      }
+      selected.push({bank_shot: shot.id, label, src_at: 0, dur: 3, layout: "full"});
+      drawBankRows();
+      dialog.close();
+      document.getElementById("createBankRows").scrollIntoView({block: "nearest"});
+    };
+    card.append(button);
+    return card;
+  }
+
+  async function openPicker(nextMode) {
+    mode = nextMode;
+    const generation = ++pickerGeneration;
+    const owner = me?.email;
+    if (nextMode === "bank" && libraryOwner !== owner) {
+      selected.length = 0;
+      drawBankRows();
+      libraryOwner = owner;
+    }
+    title.textContent = mode === "bank" ? "Choose from B-roll Bank" : "Choose a saved guided shoot";
+    results.replaceChildren();
+    message.textContent = "Loading…";
+    dialog.showModal();
+    try {
+      const records = await json(mode === "bank" ? "/api/bank/shots?status=accepted" : "/api/saved-shoots");
+      if (!ownerUnchanged(owner) || mode !== nextMode || generation !== pickerGeneration || !dialog.open) return;
+      if (mode === "bank") {
+        for (const shot of records.filter(shot => shot.has_clip)) results.append(bankCard(shot));
+        if (!results.children.length) message.textContent = "No accepted clips in your B-roll Bank yet.";
+        else message.textContent = "";
+      } else {
+        drawShoots(results, records);
+        message.textContent = "";
+      }
+    } catch (error) {
+      message.textContent = error.message;
+    }
+  }
+
+  new MutationObserver(() => {
+    if (!savedPanel.closest("[data-panel]").hidden && me) refreshShoots();
+  }).observe(savedPanel.closest("[data-panel]"), {attributes: true, attributeFilter: ["hidden"]});
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && !savedPanel.closest("[data-panel]").hidden) refreshShoots();
+  });
+  window.addEventListener("message", event => {
+    if (event.origin === location.origin && event.data?.type === "editglow-guided-video") {
+      setTimeout(refreshShoots, 1000);
+    }
+  });
+
+  // Selected B-roll belongs to the account that opened the picker.
+  document.getElementById("f").addEventListener("submit", event => {
+    if (selected.length && libraryOwner !== me?.email) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      selected.length = 0;
+      drawBankRows();
+      toast("Your account changed. Choose B-roll again.");
+    }
+  }, true);
+  dialog.addEventListener("close", () => {
+    dialog.querySelectorAll("video").forEach(video => video.pause());
+  });
+})();
+
+</script>
+<script>
+/* Select the existing server video: no full download, Blob copy or re-upload. */
+(() => {
+  window.editglowSavedSelection = null;
+  let modeReady = null;
+  function ensureServerMode() {
+    if (modeReady) return modeReady;
+    modeReady = Promise.resolve().then(async () => {
+      const controller = new AbortController(), timer = setTimeout(() => controller.abort(),10000);
+      try {
+        const reply = await fetch(new URL('/api/saved-shoots/server-mode',location.origin).href,
+          {credentials:'same-origin',signal:controller.signal,headers:{Accept:'application/json'}});
+        if (reply.status === 404) throw new Error('Restart the Python server to activate the saved-video update, then reload EditGlow.');
+        if (reply.status === 401) throw new Error('Sign in to EditGlow again.');
+        if (!reply.ok) throw new Error('The server connection failed (HTTP '+reply.status+'). Check ngrok and try again.');
+        let data;try { data = await reply.json(); } catch (_) { throw new Error('The server returned a gateway page. Check ngrok and try again.'); }
+        if (!data || data.mode !== 'server-video-1') throw new Error('The saved-video server update is not active. Restart Python and reload EditGlow.');
+      } catch (error) {
+        if (['AbortError','TypeError','SyntaxError'].includes(error.name))
+          throw new Error('The server connection did not respond. Check ngrok and try again.');
+        throw error;
+      } finally { clearTimeout(timer); }
+    }).catch(error => { modeReady = null; throw error; });
+    return modeReady;
+  }
+  window.editglowLoadSavedVideo = async (record, ownerStillCurrent) => {
+    if (!record || record.status !== 'saved' || typeof record.url !== 'string' ||
+        !/^[a-f0-9]{12}-[a-f0-9]{16}$/.test(record.id || ''))
+      throw new Error('This saved shoot has not been confirmed. Refresh Saved shoots.');
+    const url = new URL(record.url,location.origin);
+    if (url.origin !== location.origin || url.username || url.password ||
+        url.pathname !== '/api/saved-shoots/'+record.id+'/file' || url.search || url.hash)
+      throw new Error('The server returned an invalid saved-video address.');
+    if (!ownerStillCurrent() || !me?.email) throw new Error('Your account changed. Open saved shoots again.');
+    const owner = me.email;
+    await ensureServerMode();
+    if (!ownerStillCurrent() || me?.email !== owner) throw new Error('Your account changed. Open saved shoots again.');
+    const duration = Number(record.duration);
+    if (!Number.isFinite(duration) || duration <= 0) throw new Error('The saved video has no valid duration. Refresh Saved shoots.');
+    resetDraft();
+    if (previewURL) { URL.revokeObjectURL(previewURL); previewURL = null; }
+    const selection = {id:record.id,url:url.href,duration,owner:me.email,topic:record.topic || 'Guided shoot',submissions:new Map()};
+    window.editglowSavedSelection = selection;
+    $('vf').value = '';
+    dur = duration;
+    $('drW').hidden = !(me && me.ai);
+    const player = $('pv'); player.preload = 'auto'; player.playsInline = true;
+    player.setAttribute('playsinline','');
+    showVideo(url.href,true);
+    $('frame').classList.add('live'); $('swap').hidden = false;
+    $('fname').textContent = selection.topic+', '+Math.round(duration)+' s — saved on server';
+    requote();
+  };
+  window.editglowSavedRequest = (selection, form) => {
+    const values = [...form.entries()].filter(([name]) => name !== 'saved_request' && name !== 'video')
+      .map(([name,value]) => [name,typeof value==='string'?value:[value.name,value.size,value.lastModified]]);
+    const key = JSON.stringify(values);
+    if (!selection.submissions.has(key)) selection.submissions.set(key,crypto.randomUUID().replace(/-/g,''));
+    return selection.submissions.get(key);
+  };
+})();
+
+</script>
+<!-- EditGlow Get the app local APK v1 -->
+<style>
+#egGetApp{white-space:nowrap;flex:none;padding:8px 14px;font-size:14px}
+/* EditGlow phone Get the app v1 */
+@media(max-width:767px){#who{flex-wrap:wrap;justify-content:flex-end;max-width:100%;gap:6px}#egGetApp{padding:8px 10px;font-size:13px}}
+#egAppDialog{box-sizing:border-box;width:min(480px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:24px;border:1px solid #635080;border-radius:22px;background:#191127;color:#f5f1ff;box-shadow:0 20px 80px #0008}
+#egAppDialog [hidden]{display:none!important}
+#egAppDialog::backdrop{background:rgba(8,5,15,.72)}
+#egAppDialog .eg-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px}
+#egAppDialog h2{font-size:24px;line-height:1.2;margin:0;color:#f5f1ff}
+#egAppDialog p{font-size:15px;line-height:1.5;color:#cec3df;margin:12px 0}
+#egAppClose{flex:none;width:auto;padding:8px 14px;background:#2b2042;color:#fff;border:1px solid #635080;box-shadow:none}
+#egAppQr{display:block;box-sizing:border-box;width:min(280px,100%);height:auto;margin:20px auto;background:#fff;border-radius:8px}
+#egAppDialog .eg-open{display:block;text-align:center;padding:13px 16px;border-radius:12px;background:linear-gradient(110deg,#a889ff,#69dfdf);color:#160f25;text-decoration:none;font-weight:750}
+#egAppCopy{display:block;width:100%;margin-top:10px;background:#2b2042;color:#fff;border:1px solid #635080;box-shadow:none}
+#egAppUrl{box-sizing:border-box;display:block;width:100%;margin-top:12px;font-size:12px;color:#cec3df;background:#120b1f;border:1px solid #635080;border-radius:8px;padding:10px}
+#egAppStatus{min-height:1.5em;font-size:13px!important}
+</style>
+<dialog id="egAppDialog" aria-labelledby="egAppTitle" aria-describedby="egAppDescription">
+ <div class="eg-head"><h2 id="egAppTitle">Get EditGlow for Android</h2><button type="button" id="egAppClose" autofocus>Close</button></div>
+ <p id="egAppDescription">Scan with your Android phone to open your server’s installation page.</p>
+ <img id="egAppQr" data-src="/download/android/qr.svg" alt="QR code linking to the EditGlow Android installation page" width="570" height="570">
+ <a class="eg-open" href="/download/android" target="_blank" rel="noopener noreferrer">Open download page</a>
+ <button type="button" id="egAppCopy">Copy installation link</button>
+ <input id="egAppUrl" type="text" readonly value="/download/android" aria-label="Android installation link">
+ <p id="egAppStatus" role="status" aria-live="polite"></p>
+ <p>Download the APK, open it, and confirm installation on your phone. Then enter your EditGlow server address in the app.</p>
+</dialog>
+<script>
+(() => {
+ const button=document.getElementById('egGetApp'),dialog=document.getElementById('egAppDialog'),who=document.getElementById('who');
+ const link=document.getElementById('egAppUrl'),status=document.getElementById('egAppStatus');
+ const androidWebsite=/Android/i.test(navigator.userAgent)&&!window.ReactNativeWebView;
+ if(androidWebsite){button.removeAttribute('aria-haspopup');button.removeAttribute('aria-controls');}
+ let generation=0;
+ const openLink=dialog.querySelector('.eg-open'),qr=document.getElementById('egAppQr'),copyButton=document.getElementById('egAppCopy');
+ button.addEventListener('click',async()=>{
+  if(who.hidden || typeof me==='undefined' || !me)return;
+  if(androidWebsite){
+   const download=document.createElement('a');download.href='/download/android/EditGlow.apk';download.download='EditGlow.apk';
+   document.body.appendChild(download);download.click();download.remove();return;
+  }
+  const current=++generation;status.textContent='Checking Android download…';
+  openLink.hidden=true;qr.hidden=true;link.value='';copyButton.disabled=true;
+  if(!dialog.open)dialog.showModal();
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+  try{
+   const reply=await fetch('/download/android/info',{signal:controller.signal,cache:'no-store'});
+   if(!reply.ok)throw new Error('Restart the Python server to activate the Android download update.');
+   const info=await reply.json();
+   if(current!==generation||!dialog.open||who.hidden)return;
+   const url=new URL(info.url);if(!['https:','http:'].includes(url.protocol)||url.username||url.password||url.pathname!=='/download/android')throw new Error('The server returned an invalid download address.');
+   if(!info.ready){status.textContent='The Android APK has not been published on this server yet.';return;}
+   link.value=url.href;openLink.href=url.href;openLink.hidden=false;copyButton.disabled=false;
+   qr.src='/download/android/qr.svg';qr.hidden=false;
+   status.textContent='Download served by your EditGlow server.';
+  }catch(error){if(current===generation&&dialog.open)status.textContent=error.name==='AbortError'?'The server did not respond. Check the connection and try again.':error.message;}
+  finally{clearTimeout(timer);}
+ });
+ document.getElementById('egAppClose').addEventListener('click',()=>dialog.close());
+ dialog.addEventListener('close',()=>{generation++;if(!who.hidden)button.focus()});
+ new MutationObserver(()=>{if(who.hidden && dialog.open)dialog.close()}).observe(who,{attributes:true,attributeFilter:['hidden']});
+ document.getElementById('egAppCopy').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(link.value);status.textContent='Installation link copied.'}
+  catch(_){link.focus();link.select();status.textContent='Select and copy the link above.'}
+ });
+})();
+</script>
+<!-- /EditGlow Get the app local APK v1 -->
+
+</body></html>

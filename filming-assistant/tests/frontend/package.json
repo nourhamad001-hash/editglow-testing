@@ -1,0 +1,11 @@
+{
+  "name": "filming-assistant-frontend-tests",
+  "private": true,
+  "description": "Node + jsdom tests for frontend/app.js's internal logic (no build step, no bundler -- these run app.js exactly as the browser receives it, with a jsdom DOM and mocked fetch/WebSocket/MediaRecorder standing in for the real browser APIs). See test_frontend_logic.js and README.md's 'what was tested' section.",
+  "scripts": {
+    "test": "node test_frontend_logic.js && node test_countdown.js && node test_voice_guide.js"
+  },
+  "devDependencies": {
+    "jsdom": "^24.0.0"
+  }
+}

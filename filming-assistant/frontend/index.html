@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Live Filming Assistant</title>
+<link rel="stylesheet" href="./style.css?v=studio-filming-2">
+<style id="capture-overlay-styles">
+/* Camera states: preview-only blur; black/white actions shared by web and mobile. */
+#screen-film .camera-preview { isolation: isolate; overflow: hidden; }
+#screen-film .capture-preview-obscured #preview {
+  filter: blur(9px) brightness(.78);
+}
+#screen-film .capture-state-overlay {
+  position: absolute; inset: 0; z-index: 8;
+  display: flex; align-items: center; justify-content: center;
+  padding: 18px; background: rgba(255,255,255,.18);
+  border-radius: inherit; box-sizing: border-box;
+}
+#screen-film .capture-state-overlay[hidden],
+#screen-film .capture-state-overlay [hidden] { display: none !important; }
+#screen-film .capture-state-card {
+  width: min(100%, 330px); max-height: 100%; overflow: auto;
+  padding: 25px 22px; box-sizing: border-box; text-align: center;
+  background: rgba(255,255,255,.95); color: #111;
+  border: 1px solid rgba(255,255,255,.9); border-radius: 24px;
+  box-shadow: 0 14px 42px rgba(0,0,0,.18);
+}
+#screen-film .capture-state-card h3 {
+  margin: 0; font-family: inherit; font-size: clamp(19px, 2vw, 23px);
+  line-height: 1.25; font-weight: 750; color: #111;
+}
+#screen-film .capture-state-card p {
+  margin: 12px 0 0; font-size: 15px; line-height: 1.45; color: #535353;
+  max-height: 7em; overflow: auto;
+}
+#screen-film .capture-state-spinner {
+  display: block; width: 56px; height: 56px; box-sizing: border-box;
+  margin: 0 auto 20px; border: 4px solid #dedede; border-top-color: #111;
+  border-radius: 50%; animation: capture-state-spin .9s linear infinite;
+}
+#app #screen-film .capture-state-action {
+  display: block; width: 100%; min-height: 54px; margin: 20px 0 0;
+  padding: 14px 20px; border: 1px solid #111; border-radius: 14px;
+  background: #111; color: #fff; font: inherit; font-size: 17px;
+  line-height: 1.2; font-weight: 700; cursor: pointer;
+}
+#app #screen-film .capture-state-action:hover { background: #292929; color: #fff; }
+#app #screen-film .capture-state-action:focus-visible { outline: 3px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 6px #111; }
+#app #screen-film .capture-state-action:disabled { opacity: .6; cursor: wait; }
+#screen-film #camera-box.capture-overlay-active .controls,
+#screen-film #camera-box.capture-overlay-active .step-actions,
+#screen-film #camera-box.capture-overlay-active #upload-error-box,
+#screen-film #camera-box.capture-overlay-active #shot-result,
+#screen-film #camera-box.capture-overlay-active #auto-complete-toast { display: none !important; }
+@keyframes capture-state-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  #screen-film .capture-state-spinner { animation: none; }
+}
+
+</style>
+<style id="capture-status-cleanup">
+/* Keep diagnostics and duplicate camera status out of the filming UI. */
+#app #save-timing-panel { display: none !important; }
+#app #screen-film #camera-box.capture-overlay-active #recording-handshake-status {
+  display: none !important;
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="studio-header"><span class="studio-brand">EditGlow</span><small>Filming Assistant</small><button id="back-to-editglow" class="secondary" type="button" hidden>← EditGlow</button></header>
+
+  <!-- ============== Screen 0: session recovery (?session=...) ========== -->
+  <section id="screen-recover" class="screen">
+    <h2>Recovered session</h2>
+    <p class="muted">
+      This link reopens an existing filming session saved on the server.
+      <strong>Reviewing its saved clips below does not resume live filming</strong> --
+      your camera/mic stay off, and nothing about your existing progress changes, until you
+      explicitly choose to continue filming below.
+    </p>
+    <div id="recover-error" class="banner hidden"></div>
+    <div id="recover-content" class="hidden">
+      <h3 id="recover-topic"></h3>
+      <p id="recover-progress" class="muted"></p>
+      <ol id="recover-plan-list"></ol>
+      <div class="step-actions">
+        <button id="recover-continue-btn">Continue filming from where you left off</button>
+      </div>
+      <h3>Saved clips</h3>
+      <div data-guided-export hidden>
+      <button type="button">Edit in EditGlow</button>
+      <p class="muted" role="status"></p>
+    </div>
+    <div id="recover-clips-list"></div>
+      <button id="recover-refresh-clips-btn" class="secondary">Refresh list</button>
+    </div>
+  </section>
+
+  <!-- ===================== Screen 1: topic entry ===================== -->
+  <section id="screen-topic" class="screen active">
+    <div class="studio-art" aria-hidden="true"><span class="studio-lens"></span></div>
+    <div class="studio-setup">
+    <h1>What are you filming?</h1>
+    <p class="muted studio-intro">Describe your video to get a shot plan and spoken guidance.</p>
+    <form id="topic-form">
+      <label for="topic-input">Video topic</label>
+      <input id="topic-input" type="text" placeholder="e.g. Show how to prepare a cup of coffee" required maxlength="200">
+      <label for="guidance-language">Spoken language</label>
+      <select id="guidance-language" name="guidance-language">
+        <option value="en-US">English</option>
+        <option value="fr-FR">Français</option>
+        <option value="ar-LB">عربي</option>
+      </select>
+      <button type="submit">Create filming plan</button>
+    </form>
+    <div id="topic-status" class="muted"></div>
+  
+    </div>
+  </section>
+
+  <!-- ===================== Screen 2: plan overview ===================== -->
+  <section id="screen-plan" class="screen">
+    <h2>Filming plan</h2>
+    <div id="plan-mock-banner" class="banner hidden">Using a mock plan (no Claude API key configured on the server).</div>
+    <ol id="plan-list"></ol>
+    <button id="start-filming-btn">Start filming</button>
+  </section>
+
+  <!-- ===================== Screen 3: active step / filming ===================== -->
+  <section id="screen-film" class="screen">
+    <header class="step-header">
+      <div>
+        <span class="step-counter" id="step-counter"></span>
+        <h2 id="step-title"></h2>
+      </div>
+    </header>
+
+    <div class="step-details">
+      <p id="shot-mode" class="muted"></p>
+      <p><strong>Do:</strong> <span id="step-instructions" dir="auto"></span></p>
+    </div>
+
+    <p id="camera-access-status" class="muted hidden" role="status" aria-live="polite" style="grid-column:1 / -1"></p>
+
+    <!-- Consent notice, shown once before first camera access -->
+    <div id="consent-box" class="banner">
+      Starting the camera will show a live preview on this device. While recording,
+      a few sampled still frames and short transcript excerpts (not continuous video)
+      are sent to the Claude API for contextual guidance. Full recordings stay on this
+      device and this app's backend; they are uploaded only when you finish a step.
+      <div>
+        <button type="button" id="consent-enable-btn">Enable camera &amp; microphone</button>
+      </div>
+    </div>
+
+    <div id="camera-box" class="hidden">
+      <div class="studio-capture">
+      <div class="camera-preview">
+        <video id="preview" autoplay playsinline muted></video>
+        <div id="countdown-overlay" class="countdown-overlay hidden" aria-hidden="true"></div>
+      </div>
+      <canvas id="sampler-canvas" class="hidden"></canvas>
+
+      <div id="pre-record-quality" class="quality-panel">
+        <span id="quality-text">Checking image quality…</span>
+      </div>
+
+      <div class="controls">
+        <button id="record-toggle-btn">Start recording</button>
+        <button id="request-review-btn" disabled>Request review now</button>
+      </div>
+      <div id="voice-controls" class="voice-controls" role="group" aria-label="Voice guide">
+        <button id="voice-pause-btn" type="button">Pause automatic starts</button>
+        <button id="voice-resume-btn" type="button">Resume voice guide</button>
+        <p id="voice-guide-status" role="status" aria-live="polite">Voice guide: instructions, then five seconds, then recording.</p>
+      </div>
+
+
+      <div id="recording-handshake-status" class="muted"></div>
+      </div>
+      <aside class="studio-review" aria-label="Shot review">
+      <div id="review-status" class="muted" role="status"></div>
+      <div id="shot-result" class="card hidden" role="alert">
+        <h3 id="shot-result-title"></h3>
+        <p id="shot-result-reason" dir="auto"></p>
+        <p id="shot-result-save" class="muted"></p>
+      </div>
+
+      <div id="auto-complete-toast" class="banner hidden"></div>
+
+      <div id="upload-error-box" class="banner hidden">
+        <span id="upload-error-text"></span>
+        <div><button id="retry-upload-btn" class="secondary">Retry upload</button></div>
+      </div>
+
+      <div id="review-panel" class="card hidden">
+        <h3>Latest guidance <span id="review-trigger-badge" class="badge"></span></h3>
+        <p id="review-observation"></p>
+        <p><strong id="review-instruction"></strong></p>
+        <p id="review-flags" class="muted"></p>
+      </div>
+
+      <details class="card transcript-disclosure"><summary>Live transcript</summary>
+        <div id="transcript-box" class="transcript-box"></div>
+        <div id="transcript-status" class="muted"></div>
+      </details>
+
+      <div class="step-actions">
+        <button id="retry-step-btn" class="secondary">Retry this step</button>
+        <button id="complete-step-btn" disabled>Mark step complete</button>
+        <button id="next-step-btn" disabled>Next step →</button>
+      </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ===================== Screen 4: final review ===================== -->
+  <section id="screen-final" class="screen">
+<p id="saved-shoot-status" role="status" class="muted"></p>
+    <h2>All steps done — review your clips</h2>
+    <p id="final-voice-message">We finished filming this video.</p>
+    <div data-guided-export hidden>
+      <button type="button">Edit in EditGlow</button>
+      <p class="muted" role="status"></p>
+    </div>
+    <div id="clips-list"></div>
+    <button id="refresh-clips-btn" class="secondary">Refresh list</button>
+  </section>
+
+</div>
+<script src="./voice-guide.js?v=reliability-2"></script>
+<script src="./app.js?v=export-recovery-2"></script>
+<script src="final-shoot.js?v=export-recovery-2"></script>
+<script src="guided-editglow.js?v=export-recovery-2"></script>
+
+</body>
+</html>

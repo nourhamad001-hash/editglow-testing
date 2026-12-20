@@ -1,0 +1,12 @@
+# versions the prototype was tested with (Python 3.13)
+numpy==2.5.3
+opencv-python-headless==5.0.0.93
+Pillow==12.3.0
+soundfile==0.14.0
+sherpa-onnx==1.13.8
+pytesseract==0.3.13
+yt-dlp==2026.08.19      # pinned: update on purpose (platforms change often), never silently
+fastapi==0.142.2
+uvicorn==0.53.0
+python-multipart==0.0.32
+qrcode==8.2             # Connect Phone: renders the pairing link as a QR code (no camera, no network calls of its own)

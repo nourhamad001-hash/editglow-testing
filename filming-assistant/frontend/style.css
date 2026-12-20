@@ -1,0 +1,567 @@
+:root {
+  --bg: #0f1115;
+  --panel: #1a1d24;
+  --text: #e8e9ec;
+  --muted: #8b90a0;
+  --accent: #6aa8ff;
+  --good: #4caf7d;
+  --warn: #e0a940;
+  --bad: #e05d5d;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+#app {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 16px 16px 48px;
+}
+
+h1 { font-size: 1.5rem; margin-bottom: 4px; }
+h2 { font-size: 1.25rem; }
+h3 { font-size: 1rem; margin: 0 0 8px; }
+
+.muted { color: var(--muted); font-size: 0.9rem; }
+
+.screen { display: none; }
+.screen.active { display: block; }
+
+form { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+
+input[type="text"] {
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid #333844;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 1rem;
+}
+
+button {
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: none;
+  background: var(--accent);
+  color: #0a0a0c;
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+button:disabled { opacity: 0.4; cursor: not-allowed; }
+button.secondary { background: #2a2e38; color: var(--text); }
+
+.banner {
+  background: #20242e;
+  border: 1px solid #333844;
+  border-radius: 10px;
+  padding: 12px;
+  margin: 12px 0;
+  font-size: 0.9rem;
+}
+.banner.hidden { display: none; }
+.hidden { display: none !important; }
+
+#plan-list { padding-left: 20px; }
+#plan-list li { margin-bottom: 10px; }
+#plan-list .crit { color: var(--muted); font-size: 0.85rem; }
+
+.step-header { display: flex; align-items: center; justify-content: space-between; }
+.step-counter { color: var(--muted); font-size: 0.85rem; }
+
+.step-details p { margin: 4px 0; font-size: 0.92rem; }
+
+.camera-preview { position: relative; }
+
+#preview {
+  display: block;
+  width: 100%;
+  border-radius: 12px;
+  background: #000;
+  aspect-ratio: 9 / 16;
+  max-height: 60vh;
+  object-fit: cover;
+}
+
+.countdown-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  color: white;
+  font-size: clamp(5rem, 18vw, 12rem);
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: 0 3px 18px #000, 0 0 4px #000;
+}
+
+.quality-panel {
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--panel);
+  font-size: 0.88rem;
+}
+.quality-panel.ok { border: 1px solid var(--good); }
+.quality-panel.warn { border: 1px solid var(--warn); }
+.quality-panel.warn.flash { background: #3a2f1a; }
+
+.banner.error { border-color: var(--bad); }
+.banner.success { border-color: var(--good); }
+
+.controls { display: flex; gap: 10px; margin-top: 12px; }
+.controls button { flex: 1; }
+
+.card {
+  background: var(--panel);
+  border-radius: 12px;
+  padding: 12px;
+  margin-top: 12px;
+}
+
+.badge {
+  font-size: 0.7rem;
+  background: #2a2e38;
+  color: var(--muted);
+  padding: 2px 6px;
+  border-radius: 6px;
+  margin-left: 6px;
+}
+
+.transcript-box {
+  max-height: 140px;
+  overflow-y: auto;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  white-space: pre-wrap;
+}
+
+.step-actions { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+.step-actions button { flex: 1; min-width: 120px; }
+
+#clips-list { display: flex; flex-direction: column; gap: 14px; margin-top: 12px; }
+.clip-card { background: var(--panel); border-radius: 12px; padding: 10px; }
+.clip-card video { width: 100%; border-radius: 8px; }
+.clip-actions { display: flex; gap: 8px; margin-top: 8px; }
+.clip-actions a, .clip-actions button { flex: 1; text-align: center; text-decoration: none; }
+.clip-actions a { background: var(--accent); color: #0a0a0c; padding: 10px; border-radius: 10px; font-weight: 600; font-size: 0.9rem; }
+
+/* Filming Assistant v6 design */
+:root {
+  color-scheme: light;
+  --bg: #fff;
+  --panel: #fff;
+  --text: #111;
+  --muted: #555;
+  --accent: #111;
+  --line: #dedede;
+  --good: #444;
+  --warn: #555;
+  --bad: #111;
+  font-family: "Aptos", "Segoe UI", system-ui, sans-serif;
+}
+
+#app {
+  max-width: 640px;
+  padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(40px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+#app h1, #app h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.6rem, 5vw, 2.1rem);
+  font-weight: 500;
+  line-height: 1.16;
+  margin: 0 0 12px;
+}
+
+#app input[type="text"], #app select {
+  min-width: 0;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+}
+
+#app button, #app .clip-actions a {
+  min-height: 46px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: #fff;
+}
+
+#app button.secondary, #app #request-review-btn:enabled {
+  background: var(--panel);
+  color: var(--accent);
+  border: 1px solid #bdbdbd;
+}
+
+#app button:disabled {
+  background: #eee;
+  color: #606060;
+  border: 1px solid var(--line);
+  opacity: 1;
+}
+
+#app :focus-visible {
+  outline: 3px solid #111;
+  outline-offset: 3px;
+}
+
+#app .banner, #app .card, #app .clip-card, #app .quality-panel, #app .step-details {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px 16px;
+}
+
+#app .quality-panel { padding: 8px 12px; }
+#app .quality-panel.ok, #app .banner.success { border-color: var(--good); }
+#app .quality-panel.warn { border-color: var(--warn); }
+#app .quality-panel.warn.flash { background: #eee; }
+#app .banner.error { border-color: var(--bad); }
+
+#app .badge {
+  color: var(--accent);
+  background: #eee;
+}
+
+#screen-film.active {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#screen-film .step-header { order: -3; }
+#screen-film #step-title { margin: 4px 0 0; }
+#screen-film .step-counter { font-weight: 600; }
+
+#screen-film #camera-box:not(.hidden) { display: contents; }
+
+#screen-film .camera-preview,
+#screen-film #camera-box > #preview {
+  order: -2;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #111;
+}
+
+#screen-film #preview {
+  width: 100%;
+  height: min(58vh, 520px);
+  height: min(58svh, 520px);
+  min-height: 140px;
+  max-height: none;
+  border-radius: 18px;
+}
+
+#screen-film .countdown-overlay {
+  font-size: clamp(4rem, 21vw, 9rem);
+  background: rgb(0 0 0 / 45%);
+  font-variant-numeric: tabular-nums;
+}
+
+#screen-film .step-details { order: -1; }
+#screen-film .step-details p { margin: 0; }
+#screen-film .step-details p + p { margin-top: 5px; }
+#screen-film .step-details p:empty { display: none; }
+#screen-film #step-instructions { unicode-bidi: isolate; }
+
+#screen-film .controls, #screen-film .quality-panel, #screen-film .banner,
+#screen-film .card, #screen-film .step-actions { margin: 0; }
+
+#screen-film .controls { order: 0; }
+#screen-film .quality-panel { order: 1; }
+#screen-film #camera-box > :not(.camera-preview, #preview, .controls, .quality-panel) {
+  order: 2;
+}
+#screen-film #camera-box > :is(.muted, [role="status"]):empty { display: none; }
+
+#screen-film #consent-enable-btn { margin-top: 12px; }
+
+@media (max-width: 520px) {
+  #screen-film .controls { flex-direction: column; gap: 7px; }
+  #screen-film .controls button { width: 100%; }
+}
+
+#screen-film #camera-box > .voice-controls {
+  order: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 0;
+}
+
+#app .voice-controls button {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: #111;
+  font-size: 0.85rem;
+}
+
+#app .voice-controls button:hover { background: #f4f4f4; }
+
+#voice-guide-status {
+  flex-basis: 100%;
+  margin: 4px 0 0;
+}
+
+/* The planning screen uses a purpose-built layout. */
+#app {
+  max-width: 1120px;
+  padding-inline: clamp(16px, 4vw, 42px);
+}
+.studio-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: clamp(26px, 5vw, 58px);
+  padding-block: 12px 16px;
+  border-bottom: 1px solid #dedede;
+}
+.studio-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 1.12rem;
+  font-weight: 750;
+  letter-spacing: -.05em;
+}
+.studio-brand::before {
+  content: "";
+  display: block;
+  width: 13px;
+  aspect-ratio: 1;
+  border: 3px solid #111;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px #fff;
+  background: #111;
+}
+.studio-header small {
+  border-left: 1px solid #dedede;
+  padding-left: 12px;
+  color: #555;
+  font-size: .79rem;
+}
+#screen-topic.active {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .9fr);
+  gap: clamp(32px, 6vw, 78px);
+  align-items: center;
+}
+.studio-art {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 500px;
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse at 18% 12%, #3c3c3c 0%, transparent 52%),
+    radial-gradient(ellipse at 70% 66%, #232323 0%, #080808 65%);
+}
+.studio-art::before {
+  position: absolute;
+  inset: 7%;
+  content: "";
+  opacity: .86;
+  background:
+    linear-gradient(white,white) left top / 24px 1px,
+    linear-gradient(white,white) left top / 1px 24px,
+    linear-gradient(white,white) right top / 24px 1px,
+    linear-gradient(white,white) right top / 1px 24px,
+    linear-gradient(white,white) left bottom / 24px 1px,
+    linear-gradient(white,white) left bottom / 1px 24px,
+    linear-gradient(white,white) right bottom / 24px 1px,
+    linear-gradient(white,white) right bottom / 1px 24px;
+  background-repeat: no-repeat;
+}
+.studio-lens {
+  width: 78%;
+  aspect-ratio: 1;
+  position: absolute;
+  border-radius: 50%;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background:
+    radial-gradient(circle at center, transparent 0 65%, #080808b8 79%),
+    repeating-radial-gradient(circle at center, #444 0 1px, #131313 2px 4px);
+  border: 1px solid #6b6b6b;
+  box-shadow: 0 24px 44px #000b, inset 0 0 30px #000;
+}
+.studio-lens::before {
+  position: absolute;
+  content: "";
+  inset: 10%;
+  border-radius: 50%;
+  border: 12px solid #141414;
+  box-shadow: 0 0 0 1px #777, inset 0 0 0 2px #5a5a5a;
+  background:
+    radial-gradient(ellipse at 28% 23%, #fff9, #7474742a 17%, transparent 38%),
+    radial-gradient(ellipse at 68% 72%, #aaa5, transparent 25%),
+    radial-gradient(circle at 46% 51%, #040404 0 14%, #373737 16%, #0c0c0c 31%, #646464 33%, #191919 45%, #444 49%, #0f0f0f 67%);
+}
+.studio-lens::after {
+  position: absolute;
+  content: "";
+  inset: 23%;
+  border-radius: 50%;
+  box-shadow: inset 0 -1px 0 #ddd4, 0 0 10px #0007;
+  background: linear-gradient(145deg, #fff2, transparent 46%, #0002 47%, #0005);
+}
+#app .studio-setup h1 {
+  font-size: clamp(2.85rem, 6.2vw, 5.45rem);
+  letter-spacing: -.067em;
+  line-height: .93;
+  margin: 0 0 22px;
+}
+.studio-intro {
+  max-width: 34ch;
+  margin: 0;
+}
+#topic-form { gap: 8px; margin-top: 30px; }
+#topic-form label {
+  font-size: .86rem;
+  font-weight: 650;
+}
+#topic-form :is(input, select) { margin-bottom: 8px; }
+#topic-form button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 16px;
+  min-height: 53px;
+}
+#topic-form button::after { content: "\2192"; font-size: 1.2rem; }
+#topic-form button:hover { background: #333; }
+#topic-status:not(:empty) { margin-top: 10px; }
+#screen-film, #screen-plan, #screen-final, #screen-recover { max-width: 740px; margin-inline: auto; }
+
+@media (max-width: 720px) {
+  #screen-topic.active { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .studio-art { min-height: 190px; }
+  .studio-lens { width: min(62%, 270px); }
+  #app .studio-setup h1 { font-size: clamp(2.7rem, 9vw, 4.4rem); margin-bottom: 13px; }
+  #topic-form { margin-top: 20px; }
+}
+
+/* Filming workspace. The planning screen has its own layout. */
+#screen-film.active {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(260px, 1fr);
+  grid-template-rows: auto auto 1fr;
+  align-items: start;
+  column-gap: clamp(18px, 3vw, 36px);
+  row-gap: 12px;
+  max-width: none;
+}
+#screen-film .step-header { grid-column: 1 / -1; grid-row: 1; }
+#screen-film .step-details {
+  grid-column: 2;
+  grid-row: 2;
+  background: #f6f6f6;
+  overflow-wrap: anywhere;
+}
+#screen-film #shot-mode { margin-top: 8px; }
+#screen-film #consent-box { grid-column: 1; grid-row: 2; }
+#screen-film #camera-box > .studio-capture {
+  grid-column: 1;
+  grid-row: 2 / 4;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#screen-film #camera-box > .studio-review {
+  grid-column: 2;
+  grid-row: 3;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#screen-film .studio-capture .camera-preview {
+  order: 0;
+  position: relative;
+}
+#screen-film .studio-capture #preview {
+  display: block;
+  height: min(61svh, 550px);
+  min-height: 235px;
+  object-fit: contain;
+}
+#screen-film .countdown-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  pointer-events: none;
+}
+#screen-film .studio-capture .controls {
+  order: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#screen-film .studio-capture .controls button { flex: 1 1 125px; }
+#screen-film .studio-capture .voice-controls {
+  order: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+#screen-film .studio-capture #recording-handshake-status { order: 3; }
+#screen-film .studio-capture .quality-panel { order: 4; }
+#screen-film :is(#recording-handshake-status, #review-status, #review-observation, #review-flags):empty {
+  display: none;
+}
+#screen-film .studio-review .step-actions {
+  display: flex;
+  gap: 6px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+#screen-film .studio-review .step-actions button {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-inline: 10px;
+  font-size: .82rem;
+}
+.transcript-disclosure summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.transcript-disclosure[open] summary { margin-bottom: 8px; }
+#transcript-box { overflow-wrap: anywhere; }
+
+@media (max-width: 720px) {
+  #screen-film.active { display: flex; }
+  #screen-film .step-header,
+  #screen-film .step-details,
+  #screen-film #consent-box,
+  #screen-film #camera-box > :is(.studio-capture, .studio-review) {
+    order: 0;
+    width: 100%;
+  }
+  #screen-film .studio-capture #preview { height: min(49svh, 410px); }
+  #screen-film .studio-capture .controls { flex-direction: row; }
+  #screen-film .studio-capture .controls button { width: auto; }
+}
+/* End Filming Assistant v6 design */

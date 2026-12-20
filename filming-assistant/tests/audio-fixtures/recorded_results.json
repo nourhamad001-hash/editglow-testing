@@ -1,0 +1,70 @@
+{
+  "initial_real_inference": [
+    {
+      "case": "review_clean",
+      "seconds": 2.53,
+      "processing_seconds": 25.01,
+      "speech_regions": 1,
+      "text": "Could you please review this proposal now?",
+      "reliable": true
+    },
+    {
+      "case": "single_word",
+      "seconds": 1.01,
+      "processing_seconds": 22.4,
+      "speech_regions": 1,
+      "text": "Hello.",
+      "reliable": true
+    },
+    {
+      "case": "review_noise",
+      "seconds": 2.53,
+      "processing_seconds": 23.88,
+      "speech_regions": 1,
+      "text": "Could you please review this proposal now?",
+      "reliable": true
+    },
+    {
+      "case": "quiet_word",
+      "seconds": 1.01,
+      "processing_seconds": 22.3,
+      "speech_regions": 1,
+      "text": "Hello?",
+      "reliable": true
+    },
+    {
+      "case": "silence",
+      "seconds": 2.0,
+      "processing_seconds": 0.01,
+      "speech_regions": 0,
+      "text": "",
+      "reliable": false
+    },
+    {
+      "case": "noise_only",
+      "seconds": 2.0,
+      "processing_seconds": 0.01,
+      "speech_regions": 0,
+      "text": "",
+      "reliable": false
+    },
+    {
+      "case": "complete_then_talk",
+      "seconds": 4.7,
+      "processing_seconds": 26.77,
+      "speech_regions": 1,
+      "text": "Could you please review this proposal now? I think the weather is nice today.",
+      "reliable": true
+    },
+    {
+      "case": "review_overlapping_2s_chunks",
+      "text": "Could you please review this proposal? you this proposal now",
+      "processing_seconds": 68.39
+    }
+  ],
+  "corrected_overlap": {
+    "case": "review_overlapping_2s_chunks_with_audio_context",
+    "text": "Could you please review this proposal now?",
+    "processing_seconds": 48.19
+  }
+}

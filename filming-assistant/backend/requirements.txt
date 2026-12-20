@@ -1,0 +1,23 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+anthropic>=0.40
+faster-whisper>=1.0
+python-dotenv>=1.0
+python-multipart>=0.0.9
+websockets>=12.0
+numpy>=1.26
+# NOTE on the OpenCV compatibility issue (revised): an open ">=4.9" range is
+# NOT safe. opencv-python-headless 5.0.0 ships cv2.data.haarcascades pointing
+# at an empty directory (no cascade XML files), and an independent install of
+# 5.1.0 was reported to be missing the cv2.CascadeClassifier class entirely,
+# which breaks this app at import time, not just at face-detection time. This
+# is pinned to 4.10.0.84, verified in this environment to have a working
+# CascadeClassifier AND a correctly populated cv2.data.haarcascades directory
+# (containing haarcascade_frontalface_default.xml, non-empty when loaded) --
+# so face detection works from the installed package itself. The bundled copy
+# at backend/app/assets/haarcascade_frontalface_default.xml is kept as a
+# belt-and-braces fallback (vision.py tries it first, then cv2.data), but the
+# real fix is this version pin, not the bundled file. Do not widen this pin
+# to allow opencv-python-headless 5.x without re-verifying CascadeClassifier
+# and cv2.data.haarcascades against the exact version you intend to ship.
+opencv-python-headless==4.10.0.84

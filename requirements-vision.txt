@@ -1,0 +1,13 @@
+# Hands, gestures and cut-out effects (Google MediaPipe, Apache 2.0). Versions the edit was tested with (Python 3.13).
+# MediaPipe itself is installed separately with --no-deps, so it keeps the headless OpenCV of requirements.txt.
+absl-py==2.5.1
+flatbuffers==25.12.19
+matplotlib==3.11.2
+contourpy==1.4.0
+cycler==0.12.1
+kiwisolver==1.5.1
+packaging==26.3
+pyparsing==3.3.3
+python-dateutil==3.0.0
+six==1.17.0
+fonttools==4.67.0

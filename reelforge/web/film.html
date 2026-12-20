@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Film for your reel</title>
+<style>
+:root{--night:#120b1f;--bay:#1b1330;--bay2:#241a3d;--edge:#3a2d5c;--ink:#f3eeff;--mut:#a99cc4;
+ --cyan:#3ee6e0;--violet:#9b6bff;--green:#3ecf6e;--red:#ff6b6b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--night);color:var(--ink);font:16px/1.4 system-ui,sans-serif;padding:16px;padding-bottom:60px}
+h1{font-size:20px;margin:0 0 4px}
+p.mut{color:var(--mut);margin:0 0 16px;font-size:14px}
+.loc{background:var(--bay);border:1px solid var(--edge);border-radius:16px;padding:14px;margin-bottom:14px}
+.loc h2{font-size:16px;margin:0 0 10px}
+.stage{margin-bottom:10px}
+.stage h3{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:0 0 6px}
+.shot{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--bay2);
+ border:1px solid var(--edge);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.shot b{font-size:14px;display:block}
+.shot small{color:var(--mut);display:block;margin-top:2px;font-size:12px}
+.badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.badge.ok{background:rgba(62,207,110,.18);color:var(--green)}
+.badge.fail{background:rgba(255,107,107,.18);color:var(--red)}
+.badge.mut{background:rgba(169,156,196,.18);color:var(--mut)}
+button{font:inherit;font-weight:700;background:var(--violet);color:#fff;border:none;border-radius:999px;
+ padding:10px 16px;white-space:nowrap}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--edge)}
+.err{color:var(--red);margin:20px 0}
+#msg{position:fixed;left:16px;right:16px;bottom:16px;background:var(--bay2);border:1px solid var(--edge);
+ border-radius:12px;padding:12px 16px;font-size:14px;display:none}
+</style>
+</head>
+<body>
+<h1>Film for your reel</h1>
+<p class="mut">Tap a shot, then film or pick a clip. It's checked the moment it uploads.</p>
+<div id="out">Loading...</div>
+<div id="msg"></div>
+<script>
+const TOKEN = "__TOKEN__";
+const out = document.getElementById('out'), msg = document.getElementById('msg');
+const esc = s => String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(t){msg.textContent = t; msg.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(()=>msg.style.display='none', 4000)}
+const STAGE_LABEL = {problem:'Problem', pursuit:'Pursuit', payoff:'Payoff'};
+
+async function load(){
+ if (!TOKEN) { out.innerHTML = '<p class="err">This link is missing its code. Ask whoever is filming to scan the QR code again.</p>'; return }
+ let locs;
+ try {
+  const r = await fetch('/api/pair/' + TOKEN + '/bank');
+  if (r.status === 404) { out.innerHTML = '<p class="err">This link has expired. Go back to the computer and get a fresh QR code from Filming Assistant &rarr; Connect Phone.</p>'; return }
+  if (!r.ok) throw new Error('could not load');
+  locs = await r.json();
+ } catch (e) { out.innerHTML = '<p class="err">Could not reach the server. Check your connection and reload this page.</p>'; return }
+ if (!locs.length) { out.innerHTML = '<p class="mut">No places set up yet. Add one in Filming Assistant &rarr; B-roll Bank on your computer first.</p>'; return }
+ out.innerHTML = locs.map(locHtml).join('');
+ document.querySelectorAll('[data-film]').forEach(b => b.onclick = () => document.getElementById('f-' + b.dataset.film).click());
+ document.querySelectorAll('[data-finput]').forEach(inp => inp.onchange = () => upload(inp.dataset.finput, inp));
+}
+function locHtml(l){
+ const by = {};
+ l.shots.forEach(s => (by[s.stage] = by[s.stage] || []).push(s));
+ const stages = ['problem','pursuit','payoff'].map(st => '<div class="stage"><h3>' + STAGE_LABEL[st] + '</h3>' + (by[st]||[]).map(shotHtml).join('') + '</div>').join('');
+ return '<div class="loc"><h2>' + esc(l.name) + ' <small style="color:var(--mut);font-weight:400">' + l.filled + '/9 filmed</small></h2>' + stages + '</div>';
+}
+function shotHtml(s){
+ const badge = s.status === 'accepted' ? '<span class="badge ok">Got it</span>'
+  : s.status === 'rejected' ? '<span class="badge fail">Try again</span>'
+  : s.status === 'review' ? '<span class="badge mut">Unclear</span>' : '<span class="badge mut">Not filmed</span>';
+ const ins = s.instructions || {};
+ return '<div class="shot"><div><b>' + esc(s.framing_label) + '</b>' + (ins.action ? '<small>' + esc(ins.action) + '</small>' : '') + '</div>'
+  + '<div style="display:flex;align-items:center;gap:8px">' + badge
+  + '<button type="button" data-film="' + s.id + '">' + (s.has_clip ? 'Retake' : 'Film') + '</button></div>'
+  + '<input type="file" accept="video/*" capture="environment" hidden id="f-' + s.id + '" data-finput="' + s.id + '"></div>';
+}
+async function upload(sid, inp){
+ const f = inp.files[0];
+ if (!f) return;
+ toast('Uploading and checking...');
+ const fd = new FormData(); fd.append('clip', f);
+ try {
+  const r = await fetch('/api/pair/' + TOKEN + '/shots/' + sid + '/upload', {method: 'POST', body: fd});
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.detail || 'Could not upload that.');
+  toast(j.status === 'accepted' ? 'Got it, nicely done.' : (j.report && j.report.reason) || 'That one did not pass the check. Try again.');
+ } catch (e) { toast(e.message) }
+ inp.value = '';
+ load();
+}
+load();
+</script>
+</body>
+</html>
