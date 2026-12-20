@@ -565,3 +565,50 @@ button.secondary { background: #2a2e38; color: var(--text); }
   #screen-film .studio-capture .controls button { width: auto; }
 }
 /* End Filming Assistant v6 design */
+
+/* EditGlow close dialog: explicit readable colors outside the #app container. */
+#close-shoot-dialog button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 12px 16px;
+  border: 1px solid #111111;
+  border-radius: 12px;
+  background: #111111;
+  color: #ffffff;
+  opacity: 1;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  white-space: normal;
+}
+#close-shoot-dialog #close-shoot-cancel {
+  background: #f2f2f5;
+  color: #171717;
+  border-color: #b9bbc5;
+}
+#close-shoot-dialog button:hover:not(:disabled) {
+  background: #303030;
+  color: #ffffff;
+}
+#close-shoot-dialog #close-shoot-cancel:hover:not(:disabled) {
+  background: #e2e3e9;
+  color: #171717;
+}
+#close-shoot-dialog button:focus-visible {
+  outline: 3px solid #1457c5;
+  outline-offset: 3px;
+}
+#close-shoot-dialog button:disabled,
+#close-shoot-dialog #close-shoot-cancel:disabled {
+  background: #e7e7ed;
+  color: #535361;
+  border-color: #b9bbc5;
+  opacity: 1;
+  cursor: wait;
+}
+#close-shoot-editor-link {
+  color: #1e40af;
+  text-decoration: underline;
+}
