@@ -17,10 +17,13 @@ def transcribe_source(src_path, style, workdir, log=print, transcript=None):
     chunks, language, words, heard = None, "en", None, None
     timed = True                                           # word times measured (not spread over the phrase)
     wanted = asr.get("language") if asr.get("backend") == "whisper" or asr.get("language") == "auto" else None
-    if not transcript and wanted and cloud_asr.available():   # Arabic, French or "find it": the fast hosted Whisper
+    require_cloud = transcribe.cloud_only()
+    if require_cloud and not transcript and not cloud_asr.available():
+        raise cloud_asr.CloudASRError("Cloud transcription is required. Configure GROQ_API_KEY and REELFORGE_CLOUD_ASR=1.")
+    if not transcript and cloud_asr.available() and (require_cloud or wanted):
         try:
             t0 = time.time()
-            r = cloud_asr.transcribe(src_path, None if wanted == "auto" else wanted)
+            r = cloud_asr.transcribe(src_path, None if wanted == "auto" else (wanted or "en"))
             raw = r.get("language_raw") or ""
             heard = r["language"] or (wanted if wanted != "auto" else "" if raw else transcribe.guess_language(r["words"]))
             name = transcribe.language_name(heard) if heard else raw.title()
@@ -28,13 +31,15 @@ def transcribe_source(src_path, style, workdir, log=print, transcript=None):
             if heard not in transcribe.SUPPORTED:
                 raise ValueError(f"This recording sounds like {name}, which EditGlow does not edit yet. "
                                  "Choose English, Arabic or French and try again.")
-            if heard != "en":                              # English keeps the local English model
+            if require_cloud or heard != "en":             # cloud-only also keeps measured English words
                 language, words = heard, cuts.clamp_words_to_speech(r["words"], regions)
         except cloud_asr.CloudASRError as e:
+            if require_cloud:
+                raise cloud_asr.CloudASRError("Cloud transcription failed; no local speech model was loaded. " + str(e)) from None
             print(f"cloud speech to text unavailable, using the local model: {e}", flush=True)
             warnings.append("the fast speech service did not answer, so this reel was transcribed on our server (slower)")
     if words is not None:
-        estimated = True                                   # same safe rules as before for these languages, now with measured word times
+        estimated = language != "en"                      # conservative multilingual cuts; measured English words
     else:
         if transcript:                                     # a saved (possibly hand-corrected) transcript
             chunks = json.load(open(transcript, encoding="utf-8"))

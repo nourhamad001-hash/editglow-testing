@@ -44,6 +44,8 @@ async def get_model():
     local model directory (WHISPER_MODEL_PATH) when set, so a machine with
     a pre-downloaded model never needs network access at runtime."""
     global _model
+    if os.environ.get("REELFORGE_CLOUD_ASR_ONLY", "0") == "1":
+        raise TranscriptionUnavailable("Local speech models are disabled on this instance. Set ASR_PROVIDER=groq.")
     if _model is not None:
         return _model
     async with _model_lock:

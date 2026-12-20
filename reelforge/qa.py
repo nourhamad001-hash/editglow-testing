@@ -1,7 +1,7 @@
 """Checks on the RENDERED file, not on the plan: format, loudness, leftover pauses, clicks at joins,
 black frames, and a fresh transcription compared with the words the edit meant to keep."""
 import difflib, numpy as np
-from . import cuts, media, transcribe
+from . import cuts, media, transcribe, cloud_asr
 
 def run(out_path, style, planned_words, seams, layout_notes, sheet_path=None, verify_words=True):
     c, checks = style["canvas"], []
@@ -38,15 +38,22 @@ def run(out_path, style, planned_words, seams, layout_notes, sheet_path=None, ve
     add("black frames", nb == 0, f"{nb} black segment(s)")
     heard = []
     if verify_words:
-        heard = transcribe.transcribe_chunks(x, 16000, cuts.chunks_for_asr(regs))
-        a = [transcribe.norm(w["w"]) for w in planned_words]
-        b = [transcribe.norm(w["w"]) for w in heard]
-        sm = difflib.SequenceMatcher(None, a, b)
-        diffs = [f'{tag}: planned "{" ".join(a[i1:i2])}" / heard "{" ".join(b[j1:j2])}"'
-                 for tag, i1, i2, j1, j2 in sm.get_opcodes() if tag != "equal"]
-        add("words survive the cut", sm.ratio() >= 0.95,
-            f"{sm.ratio() * 100:.1f}% match between planned and re-transcribed words"
-            + (f"; differences: {diffs[:6]}" if diffs else ""), "warn")
+        try:
+            if transcribe.cloud_only():
+                heard = cloud_asr.transcribe(out_path, None)["words"]
+            else:
+                heard = transcribe.transcribe_chunks(x, 16000, cuts.chunks_for_asr(regs))
+            a = [transcribe.norm(w["w"]) for w in planned_words]
+            b = [transcribe.norm(w["w"]) for w in heard]
+            sm = difflib.SequenceMatcher(None, a, b)
+            diffs = [f'{tag}: planned "{" ".join(a[i1:i2])}" / heard "{" ".join(b[j1:j2])}"'
+                     for tag, i1, i2, j1, j2 in sm.get_opcodes() if tag != "equal"]
+            add("words survive the cut", sm.ratio() >= 0.95,
+                f"{sm.ratio() * 100:.1f}% match between planned and re-transcribed words"
+                + (f"; differences: {diffs[:6]}" if diffs else ""), "warn")
+        except cloud_asr.CloudASRError:
+            checks.append({"check": "words survive the cut", "status": "warn",
+                           "detail": "Cloud speech verification was unavailable; listen to the exported video. No local model was loaded."})
     else:
         checks.append({"check": "words survive the cut", "status": "skipped",
                        "detail": "not re-transcribed for this language backend; check by listening"})

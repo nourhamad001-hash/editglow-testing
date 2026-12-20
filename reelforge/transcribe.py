@@ -6,12 +6,23 @@ import os, re
 
 _REC = {}
 
+class LocalASRDisabled(RuntimeError):
+    pass
+
+def cloud_only():
+    return os.environ.get("REELFORGE_CLOUD_ASR_ONLY", "0") == "1"
+
+def _require_local_asr():
+    if cloud_only():
+        raise LocalASRDisabled("Local speech models are disabled on this instance. Use Groq transcription.")
+
 def model_dir():
     return os.environ.get("REELFORGE_ASR_DIR") or os.path.join(
         os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "models",
         "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8")
 
 def _recognizer():
+    _require_local_asr()
     d = model_dir()
     if d not in _REC:
         import sherpa_onnx
@@ -84,6 +95,7 @@ def language_name(code):
 def _whisper(lang):
     """One Whisper recogniser in memory at a time (each takes well over a gigabyte); lang "" lets Whisper
     work out the language of every chunk itself."""
+    _require_local_asr()
     d = whisper_dir()
     if (d, lang) not in _WH:
         import sherpa_onnx

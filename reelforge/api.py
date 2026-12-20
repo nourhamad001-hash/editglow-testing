@@ -2165,6 +2165,10 @@ def _draft_work(uid, did, language, kit):
         else:
             meta.update(status="done", stage="done", progress="Draft ready.", language=saved["language"],
                         banner=r["banner"], lines=r["lines"], tips=r["tips"], warnings=r.get("warnings", []), words=len(words))
+    except cloud_asr.CloudASRError:
+        print(f"draft {did} failed: CloudASRError (local speech fallback disabled)", flush=True)
+        meta.update(status="failed", stage="failed", progress="Speech service unavailable.",
+                    error="Cloud transcription is unavailable. Check the Groq key, quota and service availability, then retry. Your video is kept; no local model was loaded.")
     except Exception as e:
         print(f"draft {did} failed: {type(e).__name__}", flush=True)
         meta.update(status="failed", stage="failed", progress="Draft failed.",

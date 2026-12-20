@@ -71,10 +71,20 @@ def rms_db(x, sr, hop=0.01, win=0.02):
     """RMS envelope in dBFS, one value per hop."""
     h, w = int(sr * hop), int(sr * win)
     n = max(1, (len(x) - w) // h + 1)
-    idx = np.arange(n)[:, None] * h + np.arange(w)[None, :]
-    idx = np.clip(idx, 0, len(x) - 1)
-    r = np.sqrt(np.mean(x[idx] ** 2, axis=1) + 1e-12)
-    return 20 * np.log10(r + 1e-9)
+    # Bound temporary sample/index matrices for long recordings. Previously
+    # a ten-minute recording allocated all sliding windows at once.
+    result = None
+    offsets = np.arange(w)[None, :]
+    for start in range(0, n, 1024):
+        end = min(n, start + 1024)
+        idx = np.arange(start, end)[:, None] * h + offsets
+        idx = np.clip(idx, 0, len(x) - 1)
+        r = np.sqrt(np.mean(x[idx] ** 2, axis=1) + 1e-12)
+        values = 20 * np.log10(r + 1e-9)
+        if result is None:
+            result = np.empty(n, dtype=values.dtype)
+        result[start:end] = values
+    return result
 
 def loudness(path):
     """Integrated LUFS and true peak via ffmpeg ebur128."""
