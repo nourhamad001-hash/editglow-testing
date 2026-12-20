@@ -9,6 +9,7 @@ for a missing model file or a broken OpenCV install is wrong and unhelpful:
   - detector ran cleanly, but found no usable face in enough of the sampled frames -> returns None
   - detector ran cleanly and found a face                   -> returns the face box dict
 """
+from .media import ffmpeg_cmd
 import os, subprocess, numpy as np
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -40,8 +41,8 @@ def detect(path, duration, samples=8):
     boxes, det, decoded, detect_errors = [], None, 0, 0
     for i in range(samples):
         t = duration * (i + 0.5) / samples
-        p = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.2f}", "-i", str(path), "-frames:v", "1",
-                            "-vf", "scale=480:-2", "-f", "image2pipe", "-vcodec", "png", "-"], capture_output=True)
+        p = subprocess.run(ffmpeg_cmd(["ffmpeg", "-v", "error", "-ss", f"{t:.2f}", "-i", str(path), "-frames:v", "1",
+                            "-vf", "scale=480:-2", "-f", "image2pipe", "-vcodec", "png", "-"]), capture_output=True)
         img = cv2.imdecode(np.frombuffer(p.stdout, np.uint8), cv2.IMREAD_COLOR) if p.stdout else None
         if img is None:
             continue                                        # this one sample didn't decode; others may still work

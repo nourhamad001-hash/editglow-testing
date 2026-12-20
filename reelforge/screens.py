@@ -17,6 +17,7 @@ from __future__ import annotations
 import math
 import random
 import subprocess
+from .media import ffmpeg_cmd
 from functools import lru_cache
 from pathlib import Path
 
@@ -1601,7 +1602,7 @@ def render_clip(kind, params, out_path, duration=3.4, size=(1080, 1920), fps=30,
     cmd = ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps),
            "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", str(crf), "-pix_fmt", "yuv420p",
            "-movflags", "+faststart", str(out_path)]
-    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    proc = subprocess.Popen(ffmpeg_cmd(cmd), stdin=subprocess.PIPE)
     n = int(round(duration * fps))
     last = None
     speed = max(1.0, min(1.6, 3.2 / max(duration, 0.5)))   # a short screen plays its animation faster, so it still lands

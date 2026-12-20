@@ -4,7 +4,7 @@ overlays per output frame and pipes them to the encoder together with the finish
 import bisect, collections, math, os, re, subprocess, threading, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from . import sfx as sfxlib
-from .media import load_audio, loudness
+from .media import load_audio, loudness, ffmpeg_cmd
 from .style import rgb
 
 FONT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts")
@@ -982,10 +982,10 @@ def render(src_path, src, out_path, keeps, style, overlays, face, wav_path, beat
     def decoder(start_frame):                              # job-local name; this is the folder it resolves in --
         seek = ["-ss", f"{start_frame / fps:.4f}"] if start_frame > 0 else []   # no path-escaping landmines
         return_src = os.path.abspath(str(src_path))        # stays absolute: a changed cwd must not break "-i"
-        p = subprocess.Popen(["ffmpeg", "-v", "error"] + seek + ["-i", return_src, "-an", "-vf", vf, "-f", "rawvideo",
-                              "-pix_fmt", "bgr24", "-"], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        p = subprocess.Popen(ffmpeg_cmd(["ffmpeg", "-v", "error"] + seek + ["-i", return_src, "-an", "-vf", vf, "-f", "rawvideo",
+                              "-pix_fmt", "bgr24", "-"]), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                              bufsize=DW * DH * 3, cwd=grade_dir)
-        err_chunks = []                                    # drained continuously so a full stderr pipe never
+        err_chunks = collections.deque(maxlen=16)          # last 64 KiB, drained continuously so a full stderr pipe never
         def _drain():                                      # blocks ffmpeg's own stdout (and so our frame reads)
             try:
                 while True:
@@ -999,10 +999,10 @@ def render(src_path, src, out_path, keeps, style, overlays, face, wav_path, beat
         th.start()
         p.err_chunks, p.err_thread = err_chunks, th
         return p
-    enc = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}",
+    enc = subprocess.Popen(ffmpeg_cmd(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}",
                             "-r", rate, "-i", "-", "-i", wav_path, "-c:v", "libx264", "-preset", PRESET,
                             "-crf", "19", "-pix_fmt", "yuv420p", "-g", str(int(round(fps))), "-c:a", "aac", "-b:a", "192k",
-                            "-ac", "2", "-movflags", "+faststart", "-shortest", str(out_path)],
+                            "-ac", "2", "-movflags", "+faststart", "-shortest", str(out_path)]),
                            stdin=subprocess.PIPE)
     total = sum(fe - fs for fs, fe in keeps)
     zm = style["zoom"]
@@ -1062,6 +1062,8 @@ def render(src_path, src, out_path, keeps, style, overlays, face, wav_path, beat
                 held = np.array(frame, copy=True)          # before any writing is drawn, so text never ghosts
             full, seam = False, None
             for b in beats:
+                if t >= b.t1 and hasattr(b, "close"):
+                    b.close()
                 if b.t0 <= t < b.t1:
                     if not frame.flags.writeable:
                         frame = np.array(frame, copy=True)
@@ -1106,7 +1108,23 @@ def render(src_path, src, out_path, keeps, style, overlays, face, wav_path, beat
               (": " + detail if detail else ", and ffmpeg reported no error text")
           )
     finally:
+        import sys
         effects.close()
+        for beat in beats:
+            if hasattr(beat, "close"):
+                beat.close()
+        if sys.exc_info()[0] is not None:
+            for proc in (locals().get("dec"), enc):
+                if proc is not None:
+                    if proc.poll() is None:
+                        proc.kill()
+                    proc.wait()
+                    for pipe in (proc.stdin, proc.stdout, proc.stderr):
+                        if pipe is not None:
+                            try:
+                                pipe.close()
+                            except (OSError, BrokenPipeError):
+                                pass
     if total > 0 and n_out < max(1, int(round(0.9 * total))):
         raise ValueError(
             "export produced only " + str(n_out) + " of " + str(total) + " expected frames (more than 10 percent short)"

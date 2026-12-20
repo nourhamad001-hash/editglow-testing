@@ -1811,8 +1811,15 @@ def _work(jid, uid, state, reserved, duration, ref_path=None, ref_url="", reuse=
     def log(m):
         update = {"log": LIVE[jid]["log"] + [m]}
         stages = {"Reading speech": "Reading speech", "Writing suggestions": "Planning the edit", "Creating video": "Creating video"}
+        stages.update({name: name for name in ("Preparing visuals", "Preparing captions", "Preparing audio")})
         if m in stages:
             update["progress"] = stages[m]
+            try:
+                with open("/sys/fs/cgroup/memory.current") as handle:
+                    used_mb = int(handle.read().strip()) // (1024 * 1024)
+                print(f"edit {jid} stage={m} memory_mb={used_mb}", flush=True)
+            except (OSError, ValueError):
+                print(f"edit {jid} stage={m}", flush=True)
         _live(jid, **update)
     give_back = lambda why: store.add_credits(uid, reserved, f"refund: {why}", f"refund:{jid}")
     try:

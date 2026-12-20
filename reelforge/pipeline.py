@@ -486,6 +486,7 @@ def edit(src_path, out_path, style, workdir=None, log=print, transcript=None, di
     fz = render.face_zone(fc, src, style["canvas"])
     if fz:                                                 # split-screen b-roll keeps the face in the lower panel
         style = dict(style, focus_y=fz["cy"])
+    log("Preparing visuals")
     beats, cards, vnotes = visuals.plan(style, main_words if teaser else cap_words, fps, out_dur)
     warnings += vnotes
     it = style.get("intro") or {}
@@ -511,6 +512,7 @@ def edit(src_path, out_path, style, workdir=None, log=print, transcript=None, di
     if quiet:                                              # a screen that shows the spoken words: no captions on top of it
         style = dict(style, captions_pause=quiet)
     hands_out = render.hand_zones(hand_samples, src, style["canvas"], fc, style.get("zoom"), to_out, zoom_at)
+    log("Preparing captions")
     overlays, hits, notes = render.plan_overlays(style, cap_words, out_dur, fc, cards, src, hands_out, language or "en", zoom_at)
     n_hook = sum(1 for c in cards if c.get("hook"))         # hook lines are reported apart from the creator's own cards
     hits += [(b.t0, "whoosh") for b in beats] + hook_hits
@@ -528,6 +530,7 @@ def edit(src_path, out_path, style, workdir=None, log=print, transcript=None, di
                                  cap_words, render.face_zone(fc, src, style["canvas"], style.get("zoom")), fc, src, zoom_at)
     wav = os.path.join(workdir, "mix.wav")
     n_frames = keeps[0][1] if keep else None
+    log("Preparing audio")
     placed = render.build_audio(src_path, all_keeps, fps, style, hits, wav, keep_timing=keep, frames=n_frames)
     rstats = {}
     log("Creating video")

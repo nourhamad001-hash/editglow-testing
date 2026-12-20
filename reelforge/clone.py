@@ -2,6 +2,7 @@
 What is measured: cut rhythm, caption system (position, size, case, words on screen, colours, box,
 highlight), persistent banner, progress bar, pause pacing, music bed, loudness. Each value carries a
 confidence note; anything that cannot be measured is listed as not determined instead of guessed."""
+from .media import ffmpeg_cmd
 import collections, json, os, re, subprocess, numpy as np
 from . import cuts as cutlib, fetch as fetchlib, media, style as stylelib
 
@@ -13,9 +14,9 @@ def _dist(a, b):
 
 def _frames(path, duration, w=540, h=960, max_frames=90):
     fps = min(3.0, max_frames / max(duration, 1))
-    p = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-vf",
+    p = subprocess.run(ffmpeg_cmd(["ffmpeg", "-v", "error", "-i", str(path), "-vf",
                         f"fps={fps:.4f},scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h}",
-                        "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True)
+                        "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]), capture_output=True)
     a = np.frombuffer(p.stdout, np.uint8)
     return a[:len(a) // (w * h * 3) * (w * h * 3)].reshape(-1, h, w, 3), fps
 
@@ -83,8 +84,8 @@ def _mode_colour(cols, tol=40):
 
 def _grab(path, t):
     import cv2
-    p = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{max(t, 0):.3f}", "-i", str(path), "-frames:v", "1",
-                        "-vf", "scale=540:-2", "-f", "image2pipe", "-vcodec", "png", "-"], capture_output=True)
+    p = subprocess.run(ffmpeg_cmd(["ffmpeg", "-v", "error", "-ss", f"{max(t, 0):.3f}", "-i", str(path), "-frames:v", "1",
+                        "-vf", "scale=540:-2", "-f", "image2pipe", "-vcodec", "png", "-"]), capture_output=True)
     return cv2.imdecode(np.frombuffer(p.stdout, np.uint8), cv2.IMREAD_GRAYSCALE) if p.stdout else None
 
 def _cut_scale(path, t, fps):

@@ -6,6 +6,7 @@ A beat is anchored to the words being spoken ("when") and has a layout:
 Stills get a slow camera move so they never sit frozen."""
 import re, subprocess, numpy as np
 from PIL import Image
+from .media import ffmpeg_cmd, probe
 
 def _norm(t):
     from .takes import norm                        # one alef, no marks, no punctuation: Arabic spellings match
@@ -46,23 +47,80 @@ class Beat:
         self.frames = None
         self.focus_y = 0.36
         if self.kind in ("video", "screen"):
-            p = subprocess.run(["ffmpeg", "-v", "error", "-i", spec["src"], "-t", str(self.t1 - self.t0 + 0.2), "-vf",
-                                f"fps={fps},scale={W}:{self.vh}:force_original_aspect_ratio=increase,crop={W}:{self.vh}",
-                                "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], capture_output=True)
-            a = np.frombuffer(p.stdout, np.uint8)
-            n = len(a) // (W * self.vh * 3)
-            if n == 0:
-                raise ValueError(f"could not read video beat {spec['src']}")
-            self.frames = a[:n * W * self.vh * 3].reshape(n, self.vh, W, 3)
+            # Validate metadata now; open the decoder only while this beat is used.
+            probe(spec["src"])
+            self.src = str(spec["src"])
             self.fps = fps
+            self._duration = self.t1 - self.t0 + 0.2
+            self._proc = None
+            self._last = None
+            self._index = -1
+            self._eof = False
         else:
             self.img = _cover(Image.open(spec["src"]), W, self.vh)
+
+    def _stop_decoder(self):
+        proc, self._proc = self._proc, None
+        if proc is not None:
+            if proc.stdout is not None:
+                proc.stdout.close()
+            if proc.poll() is None:
+                proc.terminate()
+            try:
+                proc.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+
+    def close(self):
+        if self.kind in ("video", "screen"):
+            self._stop_decoder()
+            self._last = None
+            self._index = -1
+            self._eof = False
+
+    def __del__(self):
+        try:
+            self.close()
+        except Exception:
+            pass
+
+    def _video_frame(self, target):
+        if target < self._index:
+            self.close()  # random access/re-render: restart the exact same fps filter
+        if self._last is not None and (target == self._index or self._eof):
+            return self._last
+        if self._proc is None:
+            cmd = ["ffmpeg", "-v", "error", "-i", self.src, "-t", str(self._duration), "-vf",
+                   f"fps={self.fps},scale={self.W}:{self.vh}:force_original_aspect_ratio=increase,crop={self.W}:{self.vh}",
+                   "-f", "rawvideo", "-pix_fmt", "bgr24", "-"]
+            self._proc = subprocess.Popen(ffmpeg_cmd(cmd), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        size = self.W * self.vh * 3
+        while self._index < target:
+            # BufferedReader.read normally fills the frame; handle short pipe reads too.
+            data = bytearray(size)
+            view = memoryview(data)
+            got = 0
+            while got < size:
+                n = self._proc.stdout.readinto(view[got:])
+                if not n:
+                    break
+                got += n
+            if got != size:
+                self._eof = True
+                self._stop_decoder()
+                if self._last is None:
+                    raise ValueError("Could not decode the added video visual.")
+                break
+            self._last = np.frombuffer(data, np.uint8).reshape(self.vh, self.W, 3)
+            self._index += 1
+        return self._last
 
     def frame(self, t):
         import cv2
         p = min(max((t - self.t0) / (self.t1 - self.t0), 0.0), 1.0)
-        if self.frames is not None:
-            return self.frames[min(int((t - self.t0) * self.fps), len(self.frames) - 1)]
+        if self.kind in ("video", "screen"):
+            return self._video_frame(max(0, int((t - self.t0) * self.fps)))
         ih, iw = self.img.shape[:2]
         if self.motion == "pan":                          # drift sideways at fixed scale
             z, cx, cy = 1.0, iw / 2 + (p - 0.5) * (iw - self.W), ih / 2

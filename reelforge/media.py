@@ -1,8 +1,23 @@
 """ffmpeg/ffprobe helpers and audio envelope utilities."""
-import json, subprocess, numpy as np
+import json, os, subprocess, numpy as np
+
+def ffmpeg_cmd(cmd):
+    """Bound video codec/filter threads when configured for a small server."""
+    raw = os.environ.get("REELFORGE_FFMPEG_THREADS", "").strip()
+    if not raw or not cmd or os.path.basename(str(cmd[0])) not in ("ffmpeg", "ffmpeg.exe"):
+        return cmd
+    try:
+        threads = str(max(1, min(int(raw), 8)))
+    except ValueError:
+        raise ValueError("REELFORGE_FFMPEG_THREADS must be an integer") from None
+    if len(cmd) < 3 or (str(cmd[-1]).startswith("-") and cmd[-1] != "-"):
+        return cmd
+    # First -threads governs the input decoder; last governs the output encoder.
+    return [cmd[0], "-threads", threads, "-filter_threads", threads,
+            "-filter_complex_threads", threads, *cmd[1:-1], "-threads", threads, cmd[-1]]
 
 def run(cmd, check=True):
-    p = subprocess.run(cmd, capture_output=True, text=True)
+    p = subprocess.run(ffmpeg_cmd(cmd), capture_output=True, text=True)
     if check and p.returncode != 0:
         raise RuntimeError(f"command failed: {' '.join(map(str, cmd))[:300]}\n{p.stderr[-1500:]}")
     return p
@@ -61,8 +76,8 @@ def probe(path):
 
 def load_audio(path, sr=48000, af=None):
     """Decode to mono float32 at sr. af: an ffmpeg audio filter chain applied on the way (voice clean-up)."""
-    p = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-vn"] + (["-af", af] if af else []) +
-                       ["-ac", "1", "-ar", str(sr), "-f", "f32le", "-"], capture_output=True)
+    p = subprocess.run(ffmpeg_cmd(["ffmpeg", "-v", "error", "-i", str(path), "-vn"] + (["-af", af] if af else []) +
+                       ["-ac", "1", "-ar", str(sr), "-f", "f32le", "-"]), capture_output=True)
     if p.returncode != 0:
         raise RuntimeError(p.stderr.decode()[-800:])
     return np.frombuffer(p.stdout, dtype=np.float32).copy()

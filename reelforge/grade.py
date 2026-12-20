@@ -7,6 +7,7 @@ What it never does: push contrast or saturation, crush shadows, smooth skin, add
 The correction is a colour table (a .cube 3D LUT) applied by FFmpeg to the recording before anything is drawn on
 it, so screens, captions and pictures keep their own colours. It acts on colours close to the measured skin only,
 by 80% of how far the skin sits outside the natural band and never more than 18 degrees."""
+from .media import ffmpeg_cmd
 import math, os, subprocess
 import numpy as np
 
@@ -22,8 +23,8 @@ def _frames(path, n=10, width=640):
     out = []
     for i in range(n):
         t = dur * (i + 0.5) / n
-        r = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.2f}", "-i", str(path), "-frames:v", "1", "-vf",
-                            f"scale={width}:-2", "-f", "image2pipe", "-vcodec", "png", "-"], capture_output=True)
+        r = subprocess.run(ffmpeg_cmd(["ffmpeg", "-v", "error", "-ss", f"{t:.2f}", "-i", str(path), "-frames:v", "1", "-vf",
+                            f"scale={width}:-2", "-f", "image2pipe", "-vcodec", "png", "-"]), capture_output=True)
         if r.stdout:
             import cv2
             img = cv2.imdecode(np.frombuffer(r.stdout, np.uint8), cv2.IMREAD_COLOR)

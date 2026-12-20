@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+from .media import ffmpeg_cmd
 from dataclasses import dataclass, asdict, field
 
 import cv2
@@ -84,7 +85,7 @@ def _frames(path, fps, width):
     oh = int(round(h * ow / w / 2)) * 2
     cmd = ["ffmpeg", "-v", "error", "-i", path, "-vf", f"fps={fps},scale={ow}:{oh}:flags=area",
            "-f", "rawvideo", "-pix_fmt", "bgr24", "-"]
-    p = subprocess.Popen(cmd, stdout=subprocess.PIPE)
+    p = subprocess.Popen(ffmpeg_cmd(cmd), stdout=subprocess.PIPE)
     n = ow * oh * 3
     k = 0
     try:
