@@ -366,6 +366,10 @@ button.ghost.danger:hover{border-color:var(--rose)}
 #bankLocs .bank-shot-actions button,#bankLocs .bank-place-actions button{min-height:44px;max-width:100%}
 @media(max-width:780px){#bankLocs .bank-stages{grid-template-columns:minmax(0,1fr)}#bankLocs .bank-place-summary{padding:14px 12px;gap:10px}#bankLocs .bank-place-body{padding:0 12px 14px}}
 </style>
+<style>
+/* editglow-reel-controls-v1 */
+.reel-controls-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.reel-controls-heading h2{margin:0}#removeTake,#newReelTop,#newReelResult{min-height:44px;white-space:nowrap}#removeTake{margin-left:auto}.frame-meta{flex-wrap:wrap;gap:10px}.frame-meta #fname{overflow-wrap:anywhere}
+</style>
 </head><body>
 
 <header class="top"><div>
@@ -485,12 +489,12 @@ button.ghost.danger:hover{border-color:var(--rose)}
     <div class="working" id="working" hidden><b id="wkT">Editing</b><span class="mut" id="wkS"></span><div class="bar"><i></i></div></div>
    </div></div>
    <div style="margin:14px 0"><button type="button" class="ghost" id="chooseSavedShoot">Choose a saved guided shoot</button></div>
-   <div class="frame-meta"><span id="fname">No video yet</span><button class="link" id="swap" hidden type="button">Choose another</button></div>
+   <div class="frame-meta"><span id="fname">No video yet</span><button class="ghost" id="removeTake" hidden type="button" aria-label="Remove selected video">× Remove video</button><button class="link" id="swap" hidden type="button">Choose another</button></div>
   </div>
 
   <div>
    <form class="surface" id="f">
-    <h2>New reel</h2>
+    <div class="reel-controls-heading"><h2>New reel</h2><button type="button" class="ghost" id="newReelTop" hidden aria-label="Start a new reel">New reel ↗</button></div>
     <p class="mut" style="margin-top:6px">Pick a look, tell it what you want, and press Edit.</p>
     <input class="sr" type="file" name="video" id="vf" accept="video/*">
 
@@ -609,7 +613,7 @@ button.ghost.danger:hover{border-color:var(--rose)}
     <button class="big" id="go">Edit my reel</button>
    </form>
 
-   <section class="surface" id="res" hidden><div id="status"></div><div id="detail"></div>
+   <section class="surface" id="res" hidden><div class="reel-controls-heading"><div id="status"></div><button class="ghost" type="button" id="newReelResult" hidden>New reel ↗</button></div><div id="detail"></div>
     <div id="capW" class="aibox" hidden><h3>Caption for your post</h3><p class="mut">Written from what you say in the reel, in your language and your voice. Free.</p>
      <div class="chips" role="radiogroup" aria-label="Goal of the post" style="margin-top:10px">
       <label><input type="radio" name="goal" value="reach"><span>Reach new people</span></label>
@@ -1039,33 +1043,67 @@ $('users').onclick=e=>{const b=e.target.closest('[data-grant]');if(!b)return;$('
 let previewURL=null;
 function showVideo(src,local){const v=$('pv');v.hidden=false;$('drop').hidden=true;v.src=src;
  if(local){v.pause();v.muted=false;v.volume=1;v.loop=false;v.controls=true}else{v.muted=false;v.loop=false;v.controls=true}}
-function chosen(){window.editglowSavedSelection=null;const f=$('vf').files[0];dur=0;resetDraft();$('drW').hidden=!(me&&me.ai&&f);
+/* Selection controls clear this form only; saved shoots and completed reels stay on the server. */
+let reelBusy=false,selectionEpoch=0,quoteEpoch=0,trackEpoch=0;
+function syncReelControls(){
+ const hasSource=!!($('vf').files[0]||window.editglowSavedSelection);
+ $('removeTake').hidden=!hasSource||reelBusy||!!curId;
+ $('swap').hidden=!hasSource||reelBusy||!!curId;
+ $('chooseSavedShoot').disabled=reelBusy;
+ $('newReelTop').hidden=$('newReelResult').hidden=!curId||reelBusy;
+ $('drGo').disabled=reelBusy||!!(DR&&DR.status==='working');
+}
+function detachTake(){
+ selectionEpoch++;quoteEpoch++;resetDraft();window.editglowSavedSelection=null;
+ $('vf').value='';dur=0;clearTimeout(qt);$('quote').hidden=true;$('drW').hidden=true;
+ const v=$('pv');v.pause();v.removeAttribute('src');v.load();v.hidden=true;
  if(previewURL){URL.revokeObjectURL(previewURL);previewURL=null}
- if(!f){$('pv').hidden=true;$('drop').hidden=false;$('fname').textContent='No video yet';$('swap').hidden=true;$('frame').classList.remove('live');requote();return}
+ $('drop').hidden=false;$('drop').classList.remove('over');$('frame').classList.remove('live');
+ $('fname').textContent='No video yet';$('go').disabled=!(me&&me.verified);
+}
+function clearReelResult(){
+ trackEpoch++;curId=null;$('res').hidden=true;$('detail').innerHTML='';$('status').textContent='';
+ $('rev').hidden=true;$('capW').hidden=true;$('ideas').innerHTML='';
+}
+function removeTake(){if(reelBusy)return;detachTake();clearReelResult();syncReelControls();$('drop').focus()}
+function newReel(){
+ if(reelBusy)return;
+ detachTake();clearReelResult();$('f').reset();
+ if(BR&&BR.saved){if(BR.preset)setRadio('preset',BR.preset);if(BR.language&&(me.multilingual||BR.language==='en'))setRadio('language',BR.language);if(BR.goal)setRadio('goal',BR.goal)}
+ $('capT').value='';$('capM').textContent='';$('revT').value='';$('revM').textContent='';$('askT').value='';
+ $('f').dispatchEvent(new Event('change',{bubbles:true}));syncReelControls();tab('create');
+ $('f').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+ $('drop').focus({preventScroll:true});toast('Ready for a new reel. Your finished reels are in My reels.');
+}
+$('removeTake').onclick=removeTake;$('newReelTop').onclick=$('newReelResult').onclick=newReel;
+$('drop').tabIndex=0;
+function chosen(){if(reelBusy)return;selectionEpoch++;clearReelResult();window.editglowSavedSelection=null;const f=$('vf').files[0];dur=0;resetDraft();$('drW').hidden=!(me&&me.ai&&f);syncReelControls();
+ if(previewURL){URL.revokeObjectURL(previewURL);previewURL=null}
+ if(!f){detachTake();syncReelControls();$('pv').hidden=true;$('drop').hidden=false;$('fname').textContent='No video yet';$('swap').hidden=true;$('frame').classList.remove('live');requote();return}
  previewURL=URL.createObjectURL(f);showVideo(previewURL,true);$('frame').classList.add('live');$('swap').hidden=false;$('fname').textContent=f.name;
- const v=document.createElement('video');v.preload='metadata';v.onloadedmetadata=()=>{dur=v.duration||0;$('fname').textContent=f.name+', '+Math.round(dur)+' s';requote()};v.onerror=()=>{dur=60;requote()};v.src=previewURL}
-$('vf').onchange=chosen;$('swap').onclick=()=>$('vf').click();
+ const v=document.createElement('video');v.preload='metadata';v.onloadedmetadata=()=>{if($('vf').files[0]!==f)return;dur=v.duration||0;$('fname').textContent=f.name+', '+Math.round(dur)+' s';requote()};v.onerror=()=>{if($('vf').files[0]!==f)return;dur=60;requote()};v.src=previewURL}
+$('vf').addEventListener('click',e=>{if(reelBusy)e.preventDefault()});$('vf').onchange=chosen;$('swap').onclick=()=>$('vf').click();
 const dz=$('frameIn');
 ['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();$('drop').classList.add('over')}));
 ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();$('drop').classList.remove('over')}));
-dz.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f&&f.type.startsWith('video/')){const d=new DataTransfer();d.items.add(f);$('vf').files=d.files;chosen()}});
+dz.addEventListener('drop',e=>{if(reelBusy)return;const f=e.dataTransfer.files[0];if(f&&f.type.startsWith('video/')){const d=new DataTransfer();d.items.add(f);$('vf').files=d.files;chosen()}});
 
-let qt=null;function requote(){clearTimeout(qt);qt=setTimeout(async()=>{const box=$('quote');if(!dur||!me){box.hidden=true;return}
+let qt=null;function requote(){const epoch=++quoteEpoch;clearTimeout(qt);qt=setTimeout(async()=>{const box=$('quote');if(!dur||!me){box.hidden=true;return}
  try{const q=await post('/api/quote',{duration:dur,language:pick('language'),style_match:!!($('ru').value||$('rf').files.length),instructions:$('ins').value,auto_broll:pick('auto_broll'),hook:pick('hook')!=='off',cutout:pick('cutout')==='1'});
-  box.hidden=false;const short=q.total>q.credits;box.innerHTML='<b>This edit</b><table>'+q.lines.map(l=>'<tr><td>'+esc(l.label)+'</td><td class="n">'+l.credits+'</td></tr>').join('')+'<tr class="t"><td>Up to</td><td class="n">'+q.total+' credits</td></tr></table>'+(short?'<p class="err" style="margin:8px 0 0">You have '+q.credits+' credits. Add credits to run this edit.</p>':'');
-  $('go').disabled=short||!me.verified}catch(e){box.hidden=true}},250)}
+  if(epoch!==quoteEpoch||reelBusy)return;box.hidden=false;const short=q.total>q.credits;box.innerHTML='<b>This edit</b><table>'+q.lines.map(l=>'<tr><td>'+esc(l.label)+'</td><td class="n">'+l.credits+'</td></tr>').join('')+'<tr class="t"><td>Up to</td><td class="n">'+q.total+' credits</td></tr></table>'+(short?'<p class="err" style="margin:8px 0 0">You have '+q.credits+' credits. Add credits to run this edit.</p>':'');
+  $('go').disabled=short||!me.verified}catch(e){if(epoch===quoteEpoch)box.hidden=true}},250)}
 $('f').addEventListener('input',requote);$('f').addEventListener('change',requote);
 
 const STEP={queued:'Waiting for a free editor',fetching_reference:'Fetching the reference reel','fetching reference':'Fetching the reference reel','analysing reference':'Studying the reference look',editing:'Cutting, captioning and rendering',done:'Ready'};
 let curId=null;
-function working(on,txt){$('working').hidden=!on;if(txt)$('wkS').textContent=txt}
-function track(id){const go=$('go'),st=$('status'),dt=$('detail');curId=null;$('res').hidden=false;$('rev').hidden=true;st.className='';tab('create');
+function working(on,txt){reelBusy=on;quoteEpoch++;syncReelControls();$('working').hidden=!on;if(txt)$('wkS').textContent=txt}
+function track(id){const epoch=++trackEpoch;const go=$('go'),st=$('status'),dt=$('detail');curId=null;$('res').hidden=false;$('rev').hidden=true;st.className='';tab('create');
  working(true,'Starting');
  const t=setInterval(async()=>{let j;try{j=await api('/api/jobs/'+id)}catch(err){return}
-  const s=j.status;st.textContent='';$('wkS').textContent=j.progress||STEP[s]||s.replace('_',' ');$('cr').textContent=j.credits;
+  if(epoch!==trackEpoch){clearInterval(t);return}const s=j.status;st.textContent='';$('wkS').textContent=j.progress||STEP[s]||s.replace('_',' ');$('cr').textContent=j.credits;
   if(['expired','deleted'].includes(s)){clearInterval(t);go.disabled=false;working(false);dt.innerHTML='<p class="mut">This reel has been removed.</p>';return}
   if(['reference_blocked','failed','interrupted'].includes(s)){clearInterval(t);go.disabled=false;working(false);dt.innerHTML='<p class="err">'+esc(j.error)+'</p><p class="mut">Your credits were returned.</p>';load()}
-  if(s==='done'){clearInterval(t);go.disabled=false;working(false);curId=id;const q=j.report,dc=q.director;
+  if(s==='done'){clearInterval(t);go.disabled=false;working(false);curId=id;syncReelControls();const q=j.report,dc=q.director;
    showVideo('/api/jobs/'+id+'/video',false);$('frame').classList.add('live');$('fname').textContent='Your reel, '+q.output.duration+' s';
    dt.innerHTML='<p class="sum">'+(q.timing==='keep'?'Same length as your recording, '+q.output.duration+' s':q.source.duration.toFixed(1)+' s cut to '+q.output.duration+' s')+'</p>'
    +'<p class="mut">'+(q.language?'Spoken language: '+esc(LN[q.language]||q.language)+'. ':'')+'Charged '+q.credits_charged+(q.credits_charged===1?' credit':' credits')+(q.credits_quoted>q.credits_charged?', the rest of the '+q.credits_quoted+' quoted was returned':'')+'.</p>'
@@ -1472,18 +1510,18 @@ async function hookAll(id,picks,btn){btn.disabled=true;let last=null;for(const p
 /* ---- checks run after the reel is shown ---- */
 const qaItems=qa=>qa&&qa.pending?'<li class="mut">Running the checks. Your reel is ready to use.</li>':(qa&&qa.checks||[]).map(c=>'<li class="'+c.status+'">'+esc(c.check)+': '+esc(c.detail)+'</li>').join('');
 function qaPoll(id,n=0){setTimeout(async()=>{if(curId!==id||n>40)return;let j;try{j=await api('/api/jobs/'+id)}catch(e){return}
- const qa=j.report&&j.report.qa;if(qa&&qa.pending)return qaPoll(id,n+1);const L=$('qaL');if(L)L.innerHTML=qaItems(qa)},3000)}
+ if(curId!==id)return;const qa=j.report&&j.report.qa;if(qa&&qa.pending)return qaPoll(id,n+1);const L=$('qaL');if(L)L.innerHTML=qaItems(qa)},3000)}
 
 /* ---- AI draft before the edit ---- */
 const LN={en:'English',ar:'Arabic',fr:'French'};
-let DR=null;
-function resetDraft(){DR=null;$('drM').textContent='';$('drTips').hidden=true;$('drGo').disabled=false;$('drGo').textContent='Let the AI draft these from my video'}
-$('drGo').onclick=async()=>{const saved=window.editglowSavedSelection;const f=$('vf').files[0]||saved;if(!f)return;if(saved&&saved.owner!==me?.email){toast('Your account changed. Select the saved shoot again.');return}const b=$('drGo'),M=$('drM');b.disabled=true;M.className='mut';M.textContent=saved?'Reading your saved video...':'Uploading your take...';
+let DR=null,draftEpoch=0;
+function resetDraft(){draftEpoch++;DR=null;$('drM').textContent='';$('drTips').hidden=true;$('drGo').disabled=false;$('drGo').textContent='Let the AI draft these from my video'}
+$('drGo').onclick=async()=>{const saved=window.editglowSavedSelection;const f=$('vf').files[0]||saved;if(!f)return;if(saved&&saved.owner!==me?.email){toast('Your account changed. Select the saved shoot again.');return}if(reelBusy)return;const epoch=++draftEpoch;const b=$('drGo'),M=$('drM');b.disabled=true;M.className='mut';M.textContent=saved?'Reading your saved video...':'Uploading your take...';
  const fd=new FormData();if(!saved)fd.append('video',f);fd.append('language',pick('language')||'auto');
- let r;try{r=await api(saved?'/api/saved-shoots/'+encodeURIComponent(saved.id)+'/drafts':'/api/drafts',{method:'POST',body:fd})}catch(e){M.className='err';M.textContent=e.message;b.disabled=false;return}
- DR={id:r.id,file:f,status:'working'};M.textContent='Reading speech. The edit will reuse this transcript.';
- const t=setInterval(async()=>{if(!DR||DR.id!==r.id){clearInterval(t);return}let d;try{d=await api('/api/drafts/'+r.id)}catch(e){return}
-  if(d.status==='working'){M.textContent=d.progress||'Reading speech...';return}clearInterval(t);DR.status=d.status;b.disabled=false;b.textContent='Draft again';
+ let r;try{r=await api(saved?'/api/saved-shoots/'+encodeURIComponent(saved.id)+'/drafts':'/api/drafts',{method:'POST',body:fd})}catch(e){if(epoch!==draftEpoch)return;M.className='err';M.textContent=e.message;b.disabled=false;return}
+ if(epoch!==draftEpoch)return;DR={id:r.id,file:f,status:'working'};M.textContent='Reading speech. The edit will reuse this transcript.';
+ const t=setInterval(async()=>{if(epoch!==draftEpoch||!DR||DR.id!==r.id){clearInterval(t);return}let d;try{d=await api('/api/drafts/'+r.id)}catch(e){return}
+  if(epoch!==draftEpoch||!DR||DR.id!==r.id){clearInterval(t);return}if(d.status==='working'){M.textContent=d.progress||'Reading speech...';return}clearInterval(t);DR.status=d.status;b.disabled=false;b.textContent='Draft again';
   if(d.status==='failed'){M.className='warn';M.textContent=d.error||'The AI could not draft this time.';return}
   if(d.banner&&!$('bn').value.trim())$('bn').value=d.banner;
   if(d.lines&&d.lines.length){const cur=$('ins').value.trim();$('ins').value=(cur?cur+'\n':'')+d.lines.join('\n')}
@@ -2218,12 +2256,14 @@ load();
         url.pathname !== '/api/saved-shoots/'+record.id+'/file' || url.search || url.hash)
       throw new Error('The server returned an invalid saved-video address.');
     if (!ownerStillCurrent() || !me?.email) throw new Error('Your account changed. Open saved shoots again.');
-    const owner = me.email;
+    const owner = me.email, epoch = selectionEpoch;
     await ensureServerMode();
     if (!ownerStillCurrent() || me?.email !== owner) throw new Error('Your account changed. Open saved shoots again.');
+    if(epoch!==selectionEpoch)throw new Error('Video selection changed. Choose the saved shoot again.');
     const duration = Number(record.duration);
     if (!Number.isFinite(duration) || duration <= 0) throw new Error('The saved video has no valid duration. Refresh Saved shoots.');
-    resetDraft();
+    if(reelBusy)throw new Error('Wait for the current edit to finish.');
+    selectionEpoch++;clearReelResult();resetDraft();
     if (previewURL) { URL.revokeObjectURL(previewURL); previewURL = null; }
     const selection = {id:record.id,url:url.href,duration,owner:me.email,topic:record.topic || 'Guided shoot',submissions:new Map()};
     window.editglowSavedSelection = selection;
@@ -2235,7 +2275,7 @@ load();
     showVideo(url.href,true);
     $('frame').classList.add('live'); $('swap').hidden = false;
     $('fname').textContent = selection.topic+', '+Math.round(duration)+' s — saved on server';
-    requote();
+    syncReelControls();requote();
   };
   window.editglowSavedRequest = (selection, form) => {
     const values = [...form.entries()].filter(([name]) => name !== 'saved_request' && name !== 'video')
