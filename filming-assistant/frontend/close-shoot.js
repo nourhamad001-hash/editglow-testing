@@ -3,7 +3,7 @@
   const open=el('close-shoot-open');if(!open)return;
   const css=document.createElement('style');css.textContent='.studio-header{flex-wrap:wrap;gap:10px}#close-shoot-open{margin-left:auto;min-height:44px;white-space:nowrap}#close-shoot-dialog{box-sizing:border-box;width:min(490px,calc(100vw - 24px));max-height:90dvh;overflow:auto;padding:24px;border:1px solid #ddd;border-radius:18px;background:white;color:#171717}#close-shoot-dialog::backdrop{background:#0009}#close-shoot-dialog .close-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}#close-shoot-dialog button{min-height:44px}#close-shoot-dialog p{line-height:1.5}';document.head.append(css);
   const dialog=document.createElement('dialog');dialog.id='close-shoot-dialog';dialog.setAttribute('aria-labelledby','close-shoot-title');
-  dialog.innerHTML='<h2 id="close-shoot-title">Are you sure you want to close?</h2><p>Your recorded videos will be saved.</p><p>Completed recorded shots will be kept together as one video, in order. Unrecorded shots and rejected takes are not included.</p><p id="close-shoot-message" role="status" aria-live="polite"></p><a id="close-shoot-editor-link" href="/" hidden>Open EditGlow, then choose your saved shoot</a><div class="close-actions"><button type="button" id="close-shoot-save">Save &amp; new plan</button><button type="button" id="close-shoot-edit">Edit in EditGlow</button><button type="button" id="close-shoot-cancel" class="secondary">Cancel</button></div>';
+  dialog.innerHTML='<h2 id="close-shoot-title">Are you sure you want to close?</h2><p>Your recorded videos will be saved.</p><p>Completed recorded shots will be kept together as one video, in order. Unrecorded shots and rejected takes are not included.</p><p id="close-shoot-message" role="status" aria-live="polite"></p><a id="close-shoot-editor-link" href="/" hidden>Open AI Director, then choose your saved shoot</a><div class="close-actions"><button type="button" id="close-shoot-save">Save &amp; new plan</button><button type="button" id="close-shoot-edit">Edit in AI Director</button><button type="button" id="close-shoot-cancel" class="secondary">Cancel</button></div>';
   document.body.append(dialog);
   const save=el('close-shoot-save'),edit=el('close-shoot-edit'),cancel=el('close-shoot-cancel'),message=el('close-shoot-message');
   let target=null,busy=false,record=null;
@@ -46,9 +46,9 @@
       const saved=await prepare();
       if(action==='edit'){
         if(saved.status==='empty')throw new Error('No completed recorded shots are available yet. Cancel to record a shot, or start a new plan.');
-        message.textContent='Shoot saved. Opening EditGlow…';
+        message.textContent='Shoot saved. Opening AI Director…';
         if(typeof window.editglowOpenSavedShoot!=='function'){
-          message.textContent='Your shoot is saved. Open EditGlow and select it from Saved shoots.';el('close-shoot-editor-link').hidden=false;return;
+          message.textContent='Your shoot is saved. Open AI Director and select it from Saved shoots.';el('close-shoot-editor-link').hidden=false;return;
         }
         await window.editglowOpenSavedShoot(saved);dialog.close();return;
       }

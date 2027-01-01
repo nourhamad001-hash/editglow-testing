@@ -460,7 +460,7 @@ el("topic-form").addEventListener("submit", async (e) => {
   fields.forEach(field => { field.disabled = true; });
   voiceGuide.unlockAudio();
   const language = el("guidance-language").value;
-  el("topic-status").textContent = "Creating your filming plan…";
+  el("topic-status").textContent = "Generating your filming plan…";
   try {
     await clientConfigReady;
     if (!state.clientConfigLoaded) throw new Error("Could not load server settings. Reload the page and try again.");
@@ -905,7 +905,7 @@ function enableCamera() {
 
   run.promise = (async () => {
     try {
-      if (!window.isSecureContext) throw new Error("Camera access needs your HTTPS EditGlow server address.");
+      if (!window.isSecureContext) throw new Error("Camera access needs your HTTPS AI Director server address.");
       if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
         throw new Error("Camera access is unavailable in this browser view. Reopen this shoot in a supported HTTPS browser or mobile build.");
       }

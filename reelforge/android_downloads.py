@@ -74,15 +74,15 @@ class AndroidDownloadMiddleware:
             except (ImportError,ValueError):
                 response = Response('Android QR setup is incomplete. Reapply the local APK installer.',503,headers)
         else:
-            action = ('<a class="download" href="/download/android/EditGlow.apk" download>Download EditGlow for Android</a>'
+            action = ('<a class="download" href="/download/android/EditGlow.apk" download>Download AI Director for Android</a>'
                       if ready else '<p role="status">The Android installer is not available yet. Please contact your administrator.</p>')
             response = HTMLResponse('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-                '<title>Install EditGlow for Android</title><style>body{font:17px system-ui;background:#160f25;color:#f4efff;margin:0;padding:24px}'
+                '<title>Install AI Director for Android</title><style>body{font:17px system-ui;background:#160f25;color:#f4efff;margin:0;padding:24px}'
                 'main{max-width:480px;margin:40px auto;padding:28px;background:#271d3c;border-radius:18px}h1{font-size:28px}p{line-height:1.6}'
                 '.download{display:block;padding:16px;text-align:center;border-radius:12px;color:#160f25;background:#81d7ec;text-decoration:none;font-weight:700}</style>'
-                '<main><h1>Get EditGlow for Android</h1>'+action+
+                '<main><h1>Get AI Director for Android</h1>'+action+
                 '<p>Open the downloaded APK and confirm installation. Android may ask you to allow installation from your browser.</p>'
-                '<p>After installation, enter your EditGlow server address. The server must remain online to use the app.</p></main></html>',headers=headers)
+                '<p>After installation, enter your AI Director server address. The server must remain online to use the app.</p></main></html>',headers=headers)
         return await response(scope,receive,send)
 
 

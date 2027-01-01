@@ -566,7 +566,7 @@ button.secondary { background: #2a2e38; color: var(--text); }
 }
 /* End Filming Assistant v6 design */
 
-/* EditGlow close dialog: explicit readable colors outside the #app container. */
+/* AI Director close dialog: explicit readable colors outside the #app container. */
 #close-shoot-dialog button {
   display: inline-flex;
   align-items: center;

@@ -1,6 +1,6 @@
 """Terms of use, privacy policy and refund policy pages.
 
-These are plain-language DRAFTS written for EditGlow as it works today. They must be read by a lawyer before
+These are plain-language DRAFTS written for AI Director as it works today. They must be read by a lawyer before
 the site is opened to the public. Company name, address, support email, governing law and dates come from the
 environment (REELFORGE_COMPANY, REELFORGE_COMPANY_ADDRESS, REELFORGE_SUPPORT_EMAIL, REELFORGE_LAW,
 REELFORGE_LEGAL_DATE). Anything missing shows as a highlighted gap, so it cannot be published by accident
@@ -48,7 +48,7 @@ def page(kind, ctx):
             'They are set on the server before the site opens to the public.</div>') if missing else ""
     nav = "".join(f'<a href="/{k}" class="{"on" if k == kind else ""}">{t}</a>' for k, t in TITLES.items())
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>{TITLES[kind]} · EditGlow</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>{TITLES[kind]} · AI Director</title>
 <style>{CSS}</style></head><body>
 <header><div class="in"><a class="brand" href="/">Edit<span>Glow</span></a><nav>{nav}</nav></div></header>
 <main><h1>{TITLES[kind]}</h1><div class="date">Last updated: {_v(ctx, "updated", "date")}</div>{note}{body}</main>
@@ -69,17 +69,17 @@ def terms(ctx):
     kept = (f"<p>We keep recordings, uploads, library items and finished reels for {keep} days after they are made, "
             "then delete them for good. Download anything you want to keep.</p>") if keep else ""
     return f"""
-<p>These terms are the agreement between you and {company} ("we", "us"), which runs EditGlow on this website.
-By creating an account or using EditGlow you accept them. If you do not agree, please do not use the service.</p>
+<p>These terms are the agreement between you and {company} ("we", "us"), which runs AI Director on this website.
+By creating an account or using AI Director you accept them. If you do not agree, please do not use the service.</p>
 
-<h2>1. Who can use EditGlow</h2>
-<p>You need to be at least 18, or the age of majority where you live if that is higher. If you use EditGlow for a
+<h2>1. Who can use AI Director</h2>
+<p>You need to be at least 18, or the age of majority where you live if that is higher. If you use AI Director for a
 company or a client, you confirm you are allowed to accept these terms for them. Keep your sign-in details to
 yourself: you are responsible for what happens in your account.</p>
 
 <h2>2. Credits</h2>
 <ul>
-<li>EditGlow works with credits. Before each edit you see its price in credits, based on the length of the
+<li>AI Director works with credits. Before each edit you see its price in credits, based on the length of the
 recording, its language and the extras you pick. That amount is set aside when the edit starts. When it
 finishes, we charge what was actually done and give the rest back straight away.</li>
 <li>If an edit fails, every credit it set aside comes back to you.</li>
@@ -100,8 +100,8 @@ any time with the link in your Paddle receipt email. The plan then stops at the 
 paid for. Refunds are covered by our <a href="/refunds">refund policy</a>.</p>
 
 <h2>4. Your recordings and reels</h2>
-<p>What you upload stays yours: your recordings, pictures and reference reels, and the reels EditGlow makes from
-them. You allow us to store and process that material only as far as needed to run EditGlow for you, which
+<p>What you upload stays yours: your recordings, pictures and reference reels, and the reels AI Director makes from
+them. You allow us to store and process that material only as far as needed to run AI Director for you, which
 means transcribing it, editing it, making the pictures and clips you ask for, and showing it back to you. We do
 not publish your material and we do not use it to train AI models.</p>
 <p>You confirm you have the rights to everything you upload, including any music in it and the consent of the
@@ -123,13 +123,13 @@ AI-generated material differ from country to country and are still changing.</p>
 <li>Make a real person appear to say or do something they did not, without their consent.</li>
 <li>Harass, threaten or spread hate against anyone.</li>
 <li>Use material that infringes someone else's copyright, trademark or privacy.</li>
-<li>Use EditGlow for spam, scams or misleading people.</li>
+<li>Use AI Director for spam, scams or misleading people.</li>
 <li>Try to break, probe, overload or scrape the service, or get around credits and limits.</li>
-<li>Resell access to EditGlow or share one account between several people.</li>
+<li>Resell access to AI Director or share one account between several people.</li>
 </ul>
 
 <h2>7. Reporting content</h2>
-<p>If you believe something made with EditGlow infringes your rights, write to {mail} with the details and a way
+<p>If you believe something made with AI Director infringes your rights, write to {mail} with the details and a way
 to reach you. We may remove content, and we close the accounts of people who infringe again and again.</p>
 
 <h2>8. Closing an account</h2>
@@ -140,7 +140,7 @@ at risk, or is left below zero credits after a refund or chargeback. If we close
 reason, we refund the paid credits that were not used.</p>
 
 <h2>9. The service</h2>
-<p>EditGlow is a young product. We work to keep it running and accurate, but we cannot promise it will always be
+<p>AI Director is a young product. We work to keep it running and accurate, but we cannot promise it will always be
 available, fast or free of errors, and features may change. Keep your own copy of your original recordings.</p>
 
 <h2>10. Liability</h2>
@@ -150,7 +150,7 @@ liability for any claim is limited to what you paid us in the 12 months before t
 
 <h2>11. Changes</h2>
 <p>We may update these terms. If a change matters, we tell you by email or on the site before it takes effect.
-Using EditGlow after that means you accept the new version.</p>
+Using AI Director after that means you accept the new version.</p>
 
 <h2>12. Law</h2>
 <p>These terms are governed by the laws of {_v(ctx, "law", "country")}. If you are a consumer, you keep any
@@ -208,11 +208,11 @@ def privacy(ctx):
             if keep else
             "<li><b>Recordings, uploads, transcripts, library items and finished reels:</b> until you delete your account.</li>")
     return f"""
-<p>This policy explains what EditGlow collects, why, who else handles it, how long we keep it, and what you can do
+<p>This policy explains what AI Director collects, why, who else handles it, how long we keep it, and what you can do
 about it. We have tried to keep it short and plain.</p>
 
 <h2>Who is responsible</h2>
-<p>{_who(ctx)} runs EditGlow and is responsible for your personal data (the "controller"). For anything about
+<p>{_who(ctx)} runs AI Director and is responsible for your personal data (the "controller"). For anything about
 your data, write to {mail}.</p>
 
 <h2>What we collect</h2>
@@ -272,12 +272,12 @@ scripts, and access to the server is limited. No system is perfectly secure, so 
 us at {mail}.</p>
 
 <h2>Cookies</h2>
-<p>EditGlow sets one cookie, <code>rf_session</code>, to keep you signed in. The site cannot work without it, so
+<p>AI Director sets one cookie, <code>rf_session</code>, to keep you signed in. The site cannot work without it, so
 there is no cookie banner. There are no advertising or analytics cookies. Paddle's checkout window may set its own
 cookies when you pay.</p>
 
 <h2>Age</h2>
-<p>EditGlow is not meant for anyone under 18, and we do not knowingly collect data about children.</p>
+<p>AI Director is not meant for anyone under 18, and we do not knowingly collect data about children.</p>
 
 <h2>Changes</h2>
 <p>When this policy changes, the date at the top changes too. If the change matters, we also tell you by email.</p>
@@ -286,7 +286,7 @@ cookies when you pay.</p>
 def refunds(ctx):
     mail, days = _mail(ctx), int(ctx.get("refund_days") or 14)
     return f"""
-<p>EditGlow is run by {_v(ctx, "company", "company legal name")}. Payments are handled by Paddle.com, our Merchant
+<p>AI Director is run by {_v(ctx, "company", "company legal name")}. Payments are handled by Paddle.com, our Merchant
 of Record. This policy explains when you can get your money back. It works alongside <a href="https://www.paddle.com/legal/refund-policy" rel="noopener">Paddle's
 refund policy</a> and any rights the law in your country gives you.</p>
 

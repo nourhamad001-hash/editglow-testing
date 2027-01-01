@@ -1,4 +1,4 @@
-"""EditGlow web service: accounts, credits, payments and the editor.
+"""AI Director web service: accounts, credits, payments and the editor.
 
 Sign-in: email + password (address verified by an emailed link), or Google / Microsoft.
 Credits: the price of an edit follows its length, language, style matching and generated seconds
@@ -42,7 +42,7 @@ LEGAL = {"company": E("REELFORGE_COMPANY", "").strip(), "address": E("REELFORGE_
          "email": E("REELFORGE_SUPPORT_EMAIL", "").strip(), "law": E("REELFORGE_LAW", "Lebanon").strip(),
          "updated": E("REELFORGE_LEGAL_DATE", "").strip(), "mail_provider": E("REELFORGE_MAIL_PROVIDER", "").strip()}
 
-app = FastAPI(title="EditGlow", docs_url=None, redoc_url=None, openapi_url=None)   # no public API explorer
+app = FastAPI(title="AI Director", docs_url=None, redoc_url=None, openapi_url=None)   # no public API explorer
 
 class _RedactPairingTokens(logging.Filter):
     """The phone-pairing QR code is, deliberately, a bearer credential in a URL (/film/{token} and the two
@@ -99,7 +99,7 @@ async def guard(request: Request, call_next):
         except Exception:
             given = ""
         if not secrets.compare_digest(given.encode(), ACCESS.encode()):
-            return Response("Access code required", 401, {"WWW-Authenticate": 'Basic realm="EditGlow"'})
+            return Response("Access code required", 401, {"WWW-Authenticate": 'Basic realm="AI Director"'})
     # Cookie-authenticated writes must come from our own pages (cross-site request forgery guard).
     if request.method not in ("GET", "HEAD", "OPTIONS") and path != "/api/billing/paddle/webhook":
         origin = request.headers.get("origin") or request.headers.get("referer")
@@ -163,12 +163,12 @@ def _send_link(request, uid, email, kind):
         return False
     if kind == "verify":
         link = f"{base_url(request)}/api/verify?token={store.make_token(uid, 'verify', 48 * 3600)}"
-        subject = "Confirm your EditGlow email"
+        subject = "Confirm your AI Director email"
         body = (f"Welcome to EditGlow.\n\nConfirm your email address to start editing:\n{link}"
                 f"\n\nThe link works for 48 hours. If you did not sign up, ignore this message.")
     else:
         link = f"{base_url(request)}/?reset={store.make_token(uid, 'reset', 3600)}"
-        subject = "Reset your EditGlow password"
+        subject = "Reset your AI Director password"
         body = (f"Use this link to choose a new password:\n{link}"
                 f"\n\nThe link works for 1 hour and only once. If you did not ask for it, ignore this message.")
     try:
@@ -2588,8 +2588,8 @@ def _build_export(jid, rep, state):
     with open(os.path.join(tmp, "edit-list.csv"), "w", encoding="utf-8") as f:
         f.write("\n".join(rows) + "\n")
     with open(os.path.join(tmp, "README.txt"), "w", encoding="utf-8") as f:
-        f.write("EditGlow export\n\n"
-                "reel.mp4        the finished reel, exactly as EditGlow made it\n"
+        f.write("AI Director export\n\n"
+                "reel.mp4        the finished reel, exactly as AI Director made it\n"
                 "clean_cut.mp4   the same cuts with no captions, graphics or b-roll, in the original framing;\n"
                 "                put it on the main track of your editor\n"
                 "captions.srt    the captions, timed to clean_cut.mp4; import it if your editor reads .srt files\n"
@@ -2791,11 +2791,11 @@ from .saved_media import install as _install_saved_media
 _install_saved_media(_saved_media_sys.modules[__name__])
 
 
-# EditGlow mobile compatibility v1
+# AI Director mobile compatibility v1
 from .mobile import install as _install_mobile
 import sys as _mobile_sys
 _install_mobile(_mobile_sys.modules[__name__])
 
-# EditGlow local Android APK v1
+# AI Director local Android APK v1
 from .android_downloads import install as _install_editglow_android_downloads
 _install_editglow_android_downloads(app)

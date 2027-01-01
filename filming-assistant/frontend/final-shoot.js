@@ -48,7 +48,7 @@
         let record;
         try { record = await response.json(); }
         catch (_) { throw new Error('The video server returned an unreadable reply (HTTP ' + response.status + '). Check ngrok and try again.'); }
-        if (!response.ok) throw new Error(response.status === 401 ? 'Sign in to EditGlow again to open this shoot.' : record.detail || 'Saving the combined video failed (HTTP ' + response.status + ').');
+        if (!response.ok) throw new Error(response.status === 401 ? 'Sign in to AI Director again to open this shoot.' : record.detail || 'Saving the combined video failed (HTTP ' + response.status + ').');
         if (record.status !== 'saved' || record.session_id !== id || typeof record.url !== 'string')
           throw new Error('The server has not confirmed this saved shoot. Try again.');
         const media = new URL(record.url, location.origin);

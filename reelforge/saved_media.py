@@ -149,7 +149,7 @@ def save_shoot(session, uid, partial=False):
 
         with _api.CLEAN_LOCK:
             if not _api.store.q("SELECT id FROM users WHERE id=? AND deleted IS NULL", (uid,)):
-                raise HTTPException(410, "This EditGlow account is no longer available.")
+                raise HTTPException(410, "This AI Director account is no longer available.")
             folder.mkdir(parents=True, exist_ok=True)
         response = _modules().export.export_guided_video(session)
         temporary = None
@@ -160,7 +160,7 @@ def save_shoot(session, uid, partial=False):
             shutil.copyfile(response.path, temporary)
             with _api.CLEAN_LOCK:
                 if not _api.store.q("SELECT id FROM users WHERE id=? AND deleted IS NULL", (uid,)):
-                    raise HTTPException(410, "This EditGlow account is no longer available.")
+                    raise HTTPException(410, "This AI Director account is no longer available.")
                 os.replace(temporary, destination)
                 record = {
                     "id": record_id, "session_id": session.id, "topic": session.topic,
