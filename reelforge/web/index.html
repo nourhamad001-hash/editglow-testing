@@ -506,6 +506,14 @@ button.ghost.danger:hover{border-color:var(--rose)}
      <label class="ml"><input type="radio" name="language" value="fr"><span>French <small>slower, untested</small></span></label>
     </div>
 
+    <!-- ai-director-caption-choice-v1 -->
+    <label class="f" for="addCaptions">Captions</label>
+    <label style="display:flex;align-items:center;gap:10px;cursor:pointer">
+     <input type="checkbox" id="addCaptions" checked style="width:20px;height:20px;accent-color:#3ee6e0">
+     <span>Add captions</span>
+    </label>
+    <p class="mut" style="font-size:14px;margin-top:8px">Show the spoken words on your video. Turn this off for a reel without captions.</p>
+
     <label class="f">Look</label>
     <div class="looks" role="radiogroup" aria-label="Look">
      <label><input type="radio" name="preset" value="clean" checked><span class="look l-clean"><b>Simple and clear</b><i>Clean</i></span></label>
@@ -1125,7 +1133,7 @@ $('f').onsubmit=async e=>{e.preventDefault();const saved=window.editglowSavedSel
  if(DR&&DR.status==='working'){$('drM').textContent='The AI is still listening. Your edit can start as soon as it finishes.';return}
  if(pick('hook')==='pick'&&!document.querySelector('input[name=ht]:checked')){toast('Tick at least one hook, or choose Automatic.');return}
  const go=$('go'),st=$('status');go.disabled=true;$('res').hidden=false;$('detail').innerHTML='';st.className='';$('capW').hidden=true;working(true,(saved||DR&&DR.id)?'Starting from your saved video':'Uploading your take');
- const fd=new FormData($('f'));if(!fd.get('reference')||!fd.get('reference').name)fd.delete('reference');
+ const fd=new FormData($('f'));fd.set('captions',$('addCaptions').checked?'1':'0');if(!fd.get('reference')||!fd.get('reference').name)fd.delete('reference');
  fd.delete('ht');fd.set('hook_types',[...document.querySelectorAll('input[name=ht]:checked')].map(x=>x.value).join(','));
  let editUrl='/api/jobs';
  if(saved){fd.delete('video');fd.set('saved_request',window.editglowSavedRequest(saved,fd));editUrl='/api/saved-shoots/'+encodeURIComponent(saved.id)+'/jobs'}

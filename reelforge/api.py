@@ -1894,6 +1894,15 @@ def _work(jid, uid, state, reserved, duration, ref_path=None, ref_url="", reuse=
     if (store.job_get(jid) or {}).get("status") == "done":
         store.job_set(jid, "done", report=rep)
 
+# ai-director-caption-choice-v1
+def _initial_caption_over(value):
+    # Missing field keeps legacy API callers' preset behaviour.
+    if value == "":
+        return {}
+    if value not in ("0", "1"):
+        raise HTTPException(400, "captions must be 0 or 1")
+    return {"captions": {"enabled": value == "1"}}
+
 @app.post("/api/jobs")
 def create_job(video: UploadFile | None = File(None), preset: str = Form("clean"), banner: str = Form(""),
                reference_url: str = Form(""), reference: UploadFile | None = File(None),
@@ -1902,7 +1911,8 @@ def create_job(video: UploadFile | None = File(None), preset: str = Form("clean"
                doc_lang: str = Form(""), timing: str = Form("cut"), orders: str = Form(""), energy: str = Form("calm"),
                colour: str = Form("natural"), voice: str = Form("clean"), loudness: str = Form("-14"), music: str = Form("none"),
                looks: str = Form("1"), intro_name: str = Form(""), intro_tag: str = Form(""), cutout: str = Form(""),
-               bank_visuals: str = Form("[]"), user=Depends(current_user)):
+               bank_visuals: str = Form("[]"), captions: str = Form(""), user=Depends(current_user)):
+    initial_caption_over = _initial_caption_over(captions)
     if auto_broll and not planner.limits(auto_broll):
         raise HTTPException(400, "auto_broll must be empty, screens, light or rich")
     if hook not in ("auto", "pick", "off"):                 # an empty field arrives as the default, so "off" says off
@@ -1980,7 +1990,7 @@ def create_job(video: UploadFile | None = File(None), preset: str = Form("clean"
         shutil.rmtree(d, ignore_errors=True)
         raise
     kit = _brand_snapshot(user["id"], d, use_brand != "0")
-    state = {"preset": preset, "language": language, "banner": banner.strip()[:120], "cloned": None, "over": {}, "brand": kit,
+    state = {"preset": preset, "language": language, "banner": banner.strip()[:120], "cloned": None, "over": initial_caption_over, "brand": kit,
              "visuals": specs, "auto": auto_broll, "brief": instructions[:500] if auto_broll else "",
              "doc_lang": doc_lang if doc_lang in ("en", "ar", "fr") else None,
              "hook": None if not hook else {"pick": 0, "types": "auto" if hook == "auto" else [t for t in hooks.TYPES if t in picked]},
